@@ -595,15 +595,28 @@
 
     // ชื่ออาการ (ข้อมูลจากชีต) ตามภาษาของสไลด์: พจนานุกรมหน้าเว็บก่อน ไม่มีก็ใช้ภาษาอังกฤษในวงเล็บ
     //   short = ตัดวงเล็บท้ายออก ใช้ในหัวข้อ/แกนกราฟ
+    // ค้นพจนานุกรมแบบไม่สนช่องว่าง/ตัวพิมพ์ (ชื่อในชีตพิมพ์เว้นวรรคไม่เหมือนกันทุกครั้ง)
+    let dictIndex = null;
+    function lookupDict(name) {
+        const dict = window.I18N_DICT || {};
+        if (dict[name]) return dict[name];
+        const key = s => String(s).toLowerCase().replace(/\s+/g, '');
+        if (!dictIndex) { dictIndex = new Map(); Object.keys(dict).forEach(k => dictIndex.set(key(k), dict[k])); }
+        return dictIndex.get(key(name)) || null;
+    }
+
     function defectName(deck, raw, short) {
         let name = String(raw || '').replace(/\s+/g, ' ').trim();
         if (deck.language !== 'th') {
             // อังกฤษ: ใช้คำอังกฤษในวงเล็บที่ทีมตั้งไว้ในชีตก่อน · จีน: ใช้พจนานุกรมก่อน
             const own = name.match(/\(([^()]*[A-Za-z][^()]*)\)\s*$/);
-            const d = window.I18N_DICT && window.I18N_DICT[name];
+            const d = lookupDict(name);
             if (deck.language === 'en' && own) name = own[1].trim().replace(/^./, c => c.toUpperCase());
             else if (d) name = d[deck.language === 'en' ? 0 : 1];
             else if (own) name = own[1].trim();
+            // ชื่อที่ไม่มีในพจนานุกรมและไม่มีภาษาอังกฤษกำกับ (เช่น อาการใหม่ในชีต) → แปลทีละวลีแบบเดียวกับหน้าเว็บ
+            else if (window.i18n && typeof window.i18n.tIn === 'function') name = window.i18n.tIn(name, deck.language);
+            if (deck.language === 'en') name = name.replace(/^[a-z]/, c => c.toUpperCase());
         }
         if (short) {
             const cut = name.replace(/\s*\([^()]*\)\s*$/, '').trim();
