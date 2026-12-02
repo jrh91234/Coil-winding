@@ -7264,6 +7264,82 @@ window.I18N_DICT = {
 "รายงานประวัติการซ่อมบำรุง (PM / AM)": [
 "Maintenance history report (PM / AM)",
 "保养记录报告 (PM / AM)"
+],
+"เป้า NG % (ใช้ตัดสินผ่าน/เกินเป้าในสไลด์)": [
+"NG % target (used to judge on/above target in slides)",
+"NG % 目标 (用于判断幻灯片中是否达标)"
+],
+"สรุปผู้บริหาร": [
+"Executive summary",
+"管理层摘要"
+],
+"KPI เทียบเป้าและเดือนก่อน + ประเด็นสำคัญที่ระบบสรุปให้": [
+"KPIs vs target and previous month + key messages written by the system",
+"KPI 对比目标及上月 + 系统生成的重点结论"
+],
+"แนวโน้มรายเดือน": [
+"Monthly trend",
+"月度趋势"
+],
+"กราฟ FG/NG + เส้น NG % และเป้า พร้อมสรุปรายไตรมาส": [
+"FG/NG chart + NG % and target lines, with quarterly summary",
+"FG/NG 图表 + NG % 与目标线，附季度汇总"
+],
+"เทียบรายรุ่น": [
+"Comparison by model",
+"按型号对比"
+],
+"NG % ของทุกรุ่นในสไลด์เดียว เทียบเป้า": [
+"NG % of every model on one slide, vs target",
+"一页显示所有型号 NG %，对比目标"
+],
+"Pareto อาการ NG": [
+"NG defect Pareto",
+"NG 不良柏拉图"
+],
+"อาการหลักเรียงจากมากไปน้อย + % สะสม": [
+"Top defects sorted high to low + cumulative %",
+"主要不良从多到少排序 + 累计 %"
+],
+"10 อันดับ พร้อม NG % (ภายในองค์กร)": [
+"Top 10 with NG % (internal)",
+"前 10 名及 NG % (内部)"
+],
+"ผลคัดแยก (Sorting)": [
+"Sorting results",
+"分选结果 (Sorting)"
+],
+"FG / NG หลังคัด และงานรอคัด รายเดือน": [
+"FG / NG after sorting and waiting to sort, monthly",
+"分选后 FG / NG 及待分选，按月"
+],
+"สถานะ Job Order": [
+"Job Order status",
+"工单状态"
+],
+"ใบงานที่ยังไม่ครบเป้า (ภายในองค์กร)": [
+"Job orders not yet at target (internal)",
+"未达目标的工单 (内部)"
+],
+"ประเด็นที่ต้องติดตาม": [
+"Issues to follow up",
+"需跟进事项"
+],
+"ตารางประเด็นจากข้อมูล + ช่องเติมแนวทางแก้ไข (ภายในองค์กร)": [
+"Issue table from the data + space for actions (internal)",
+"根据数据生成的事项表 + 对策填写栏 (内部)"
+],
+"เจาะรายรุ่น (ภาคผนวก)": [
+"Model detail (appendix)",
+"型号详情 (附录)"
+],
+"รุ่นละ 1 สไลด์: KPI + แนวโน้ม + อาการหลัก": [
+"One slide per model: KPIs + trend + top defects",
+"每个型号 1 页：KPI + 趋势 + 主要不良"
+],
+"ชุดลูกค้าไม่ใส่ชื่อเครื่อง, Job Order, ประเด็นภายใน หรือข้อมูลต้นทุน": [
+"Customer decks omit machine names, Job Orders, internal issues and cost data",
+"客户版不包含机台名称、工单、内部问题或成本数据"
 ]
 };
 window.I18N_GLOSSARY = {

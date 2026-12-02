@@ -5,84 +5,179 @@
         ink: '0F172A', muted: '64748B', faint: '94A3B8', line: 'E2E8F0', soft: 'F8FAFC', head: '1E293B',
         primary: '1A73E8', good: '1E8E3E', bad: 'D93025', warn: 'E37400', white: 'FFFFFF'
     };
+    // ข้อความในสไลด์ — {ชื่อ} ในข้อความ = ค่าที่เติมตอนสร้าง (ดู fmt)
     const TEXT = {
         th: {
             report: 'รายงานผลการผลิตและคุณภาพ', executive: 'สำหรับผู้บริหาร', customer: 'สำหรับลูกค้า',
             period: 'ช่วงข้อมูล', filters: 'ตัวกรอง', generated: 'สร้างรายงานเมื่อ',
-            summary: 'ภาพรวมผลการดำเนินงาน', target: 'เป้าหมายผลิต', fg: 'ผลิตดี (FG)',
-            ng: 'ของเสีย (NG)', weightedNg: 'อัตรา NG ตามน้ำหนัก', weightedYield: 'Yield ตามน้ำหนัก',
-            modelSummary: 'ภาพรวมผลการดำเนินงานแยกรุ่น', modelLabel: 'รุ่นสินค้า',
-            production: 'แนวโน้มการผลิต', monthlyProduction: 'แนวโน้มการผลิตรายเดือน',
-            quarterlyProduction: 'แนวโน้มการผลิตรายไตรมาส', productionAxis: 'ยอดผลิต (ชิ้น)',
-            ngRateLegend: '% NG ตามน้ำหนัก', quality: 'คุณภาพและอาการ NG หลัก',
-            monthlySorting: 'ผลคัดแยกรายเดือน (Sorting)', quarterlySorting: 'ผลคัดแยกรายไตรมาส (Sorting)',
-            sortingAxis: 'งาน Sorting รวม (ชิ้น)', sortingCapacity: 'Capacity เฉลี่ยรวมผู้คัด',
-            sortingCapacityUnit: 'ชิ้น/วันที่มีผลคัด', sortingTotalLegend: 'รวม FG + NG + รอ Sort',
-            modelSortingScope: 'แยกตามรุ่นสินค้า · จัดกลุ่มตามวันที่บันทึก Sorting',
+            filterShift: 'กะ', filterType: 'ประเภทกะ', all: 'ทั้งหมด', stale: 'ช่องกรองเปลี่ยนแล้ว รายงานนี้ยังใช้ผลการค้นหาครั้งล่าสุด',
+            pieces: 'ชิ้น', kg: 'กก.', pts: 'จุด', noData: 'ไม่มีข้อมูลในหัวข้อนี้สำหรับช่วงที่เลือก',
+            noWeight: 'ไม่มีข้อมูลน้ำหนักเพียงพอสำหรับคำนวณ NG %', pageSource: 'CWM Production System',
+            customerNote: 'ชุดลูกค้าไม่ใส่ชื่อเครื่อง, Job Order, ประเด็นภายใน หรือข้อมูลต้นทุน',
+            executiveNote: 'ข้อมูลอิงผลการค้นหาล่าสุดใน Dashboard',
+            thanks: 'ขอบคุณ', thanksSub: 'ตัวเลขทุกหน้ามาจากระบบ CWM Production System ชุดเดียวกับหน้า Dashboard',
+            // สรุปผู้บริหาร
+            summaryTitle: 'สรุปผู้บริหาร', totalOutput: 'ยอดผลิตรวม (FG + NG)', ngRate: 'NG % (ตามน้ำหนัก)',
+            yieldRate: 'Yield % (ตามน้ำหนัก)', ngPcs: 'NG (ชิ้น)', latest: 'เดือนล่าสุด', targetIs: 'เป้า ≤ {t}%',
+            pass: 'ผ่านเป้า', fail: 'เกินเป้า', vsPrev: '{arrow} {diff} จุด เทียบ {prev}', keyMessages: 'ประเด็นสำคัญ',
+            msgDown: 'NG % เดือน {cur} = {rate} ลดลง {diff} จุดจาก {prev} ({prevRate})',
+            msgUp: 'NG % เดือน {cur} = {rate} เพิ่มขึ้น {diff} จุดจาก {prev} ({prevRate})',
+            msgFlat: 'NG % เดือน {cur} = {rate} ใกล้เคียงเดือน {prev} ({prevRate})',
+            msgPass: 'NG % ทั้งช่วง {rate} ผ่านเป้า ≤ {t}%',
+            msgFail: 'NG % ทั้งช่วง {rate} สูงกว่าเป้า {t}% อยู่ {diff} จุด',
+            msgDefect: 'อาการหลัก: {name} = {share} ของ NG · {n} อาการแรกรวม {cum}',
+            msgModel: 'รุ่นที่ NG % สูงสุด: {name} ({rate})',
+            msgMachine: 'เครื่องที่ NG สูงสุด: {name} ({share} ของ NG ทั้งหมด)',
+            unitNote: 'NG % และ Yield คิดจากน้ำหนัก (กก.) ของยอดรวมทั้งช่วง · จำนวนชิ้นเป็นข้อมูลประกอบ',
+            // แนวโน้ม
+            trendTitle: 'แนวโน้มการผลิตรายเดือน', trendDown: 'NG % ลดลงจาก {prevRate} ({prev}) เหลือ {rate} ({cur})',
+            trendUp: 'NG % เพิ่มขึ้นจาก {prevRate} ({prev}) เป็น {rate} ({cur})',
+            axisNote: 'แท่ง = จำนวนชิ้น (แกนซ้าย) · เส้น = NG % ตามน้ำหนัก (แกนขวา) · ตัวเลขใต้เดือน = NG %',
+            fgLegend: 'FG (ชิ้น)', ngLegend: 'NG (ชิ้น)', ngRateLegend: 'NG %', targetLegend: 'เป้า NG',
+            quarterly: 'สรุปรายไตรมาส', quarterCol: 'ไตรมาส', outputCol: 'ยอดผลิต',
+            // รายรุ่น
+            modelsTitle: 'เทียบรายรุ่น', modelsMsg: 'รุ่น {name} มี NG % สูงสุด ({rate})', modelCol: 'รุ่น',
+            vsTarget: 'เทียบเป้า', trendCol: 'เดือนล่าสุด',
+            // Pareto
+            paretoTitle: 'Pareto อาการ NG', paretoMsg: '{n} อาการแรกคิดเป็น {cum} ของ NG — อาการหลัก: {name}',
+            paretoSub: 'เรียงอาการจากมากไปน้อย (ชิ้น) · เส้น = % สะสม', cumLegend: '% สะสม', defect: 'อาการ',
+            share: '% ของ NG', cum: '% สะสม', otherDefects: 'อาการอื่น ๆ',
+            // เครื่องจักร
+            machinesTitle: 'เครื่องจักรที่มี NG สูง', machinesMsg: 'เครื่อง {name} มี NG สูงสุด ({share} ของ NG ทั้งหมด)',
+            machinesSub: '10 อันดับตามจำนวน NG · NG % ตามน้ำหนักของแต่ละเครื่อง', machine: 'เครื่อง', ngShare: '% ของ NG ทั้งหมด',
+            // Sorting
+            sortingTitle: 'ผลคัดแยกรายเดือน (Sorting)', sortingMsg: 'คัดได้ FG {good} ของงานที่คัดแล้ว · รอคัด {pending} ชิ้น',
+            sortFg: 'FG หลังคัด', sortNg: 'NG หลังคัด', sortPending: 'รอคัด',
+            sortingCapacity: 'Capacity เฉลี่ยรวมผู้คัด', sortingCapacityUnit: 'ชิ้น/วันที่มีผลคัด',
             sortingScope: 'จัดกลุ่มตามวันที่บันทึก Sorting ไม่ใช้ตัวกรองกะ',
-            sortingNote: 'แท่งเดียวรวม Sort FG + Sort NG + งานรอคัด; Capacity เฉลี่ยรวมผู้คัด = FG+NG ต่อวันที่มีผลคัด · รวม Completed/Wait QC และ Pending/Rejected; ผลที่อนุมัติแล้วอาจอยู่ในยอดผลิตด้วย',
-            machines: 'เครื่องจักรที่มี NG สูง', jobs: 'สถานะแผนผลิตและ Job Order',
-            appendix: 'ภาคผนวก: นิยามและขอบเขตข้อมูล', fgLegend: 'FG (ชิ้น)', ngLegend: 'NG (ชิ้น)',
-            pieces: 'ชิ้น', kg: 'กก.', noData: 'ไม่มีข้อมูลในหัวข้อนี้สำหรับช่วงที่เลือก',
-            noWeight: 'ไม่มีข้อมูลน้ำหนักเพียงพอสำหรับคำนวณอัตรา NG',
-            defectCount: 'NG แยกตามอาการ (ชิ้น)', machineNg: 'NG (ชิ้น)', job: 'Job Order',
-            product: 'รุ่น', jobTarget: 'เป้าหมาย', accounted: 'ยอดสะสม', progress: 'ความคืบหน้า',
-            status: 'สถานะ', cumulativeNote: 'ความคืบหน้า Job Order เป็นยอดสะสม ส่วน KPI หน้า Dashboard ยึดช่วงวันที่เลือก',
-            formula: 'NG Rate = NG Kg ÷ (FG Kg + NG Kg) × 100',
-            yieldFormula: 'Yield = FG Kg ÷ (FG Kg + NG Kg) × 100',
-            periodMethod: 'คำนวณเปอร์เซ็นต์จากยอดรวมของช่วงที่เลือก ไม่เฉลี่ยเปอร์เซ็นต์รายวัน',
+            // Job Order
+            jobsTitle: 'สถานะ Job Order', jobsMsg: '{open} จาก {total} ใบงานยังไม่ครบเป้า', jobsAllDone: 'ทุกใบงาน ({total}) ครบเป้าแล้ว',
+            jobsSub: 'แสดงใบงานที่ยังไม่ครบ เรียงจากคืบหน้าน้อยสุด · ยอดสะสมทั้งหมดของใบงาน (ไม่ใช่เฉพาะช่วงที่เลือก)',
+            job: 'Job Order', product: 'รุ่น', jobTarget: 'เป้าหมาย', accounted: 'ยอดสะสม', progress: 'ความคืบหน้า', status: 'สถานะ',
+            // ประเด็นที่ต้องติดตาม
+            issuesTitle: 'ประเด็นที่ต้องติดตาม', issuesSub: 'ระบบดึงประเด็นจากข้อมูล — เติมแนวทางแก้ไข ผู้รับผิดชอบ และกำหนดเสร็จก่อนนำเสนอ',
+            issueCol: 'ประเด็น', actionCol: 'แนวทางแก้ไข', ownerCol: 'ผู้รับผิดชอบ', dueCol: 'กำหนด',
+            issueDefect: 'อาการ {name} — {share} ของ NG ({pcs} ชิ้น)', issueMachine: 'เครื่อง {name} — NG {pcs} ชิ้น ({rate})',
+            issueModel: 'รุ่น {name} — NG % {rate} เกินเป้า {t}%',
+            // ภาคผนวก
+            appendix: 'ภาคผนวก: นิยามและขอบเขตข้อมูล', definition: 'นิยาม',
+            formula: 'NG % = NG กก. ÷ (FG กก. + NG กก.) × 100', yieldFormula: 'Yield % = FG กก. ÷ (FG กก. + NG กก.) × 100',
+            periodMethod: 'คำนวณเปอร์เซ็นต์จากยอดรวมของช่วง ไม่เฉลี่ยเปอร์เซ็นต์รายวัน',
             dayBoundary: 'วันผลิตนับตั้งแต่ 08:00 ถึง 07:59 ของวันถัดไป',
             missingWeight: 'หากไม่มีข้อมูลน้ำหนัก ระบบจะแสดง N/A และไม่แทนด้วยอัตราตามจำนวนชิ้น',
-            customerNote: 'ชุดลูกค้าไม่ใส่ชื่อเครื่อง, Job Order, ต้นทุน หรือบันทึกภายใน',
-            executiveNote: 'ข้อมูลอิงผลการค้นหาล่าสุดใน Dashboard',
-            periodGrouped: 'ยอดรวมแยกตามเดือนและไตรมาส · NG Rate คำนวณจากน้ำหนักรวมของแต่ละช่วง',
-            slide: 'สไลด์', pageSource: 'CWM Production System',
-            totalProduced: 'ผลิตรวม FG + NG', ngWeight: 'NG ตามน้ำหนัก', fgWeight: 'FG ตามน้ำหนัก',
-            filterShift: 'กะ', filterType: 'ประเภทกะ', all: 'ทั้งหมด', stale: 'ช่องกรองเปลี่ยนแล้ว รายงานนี้ยังใช้ผลการค้นหาครั้งล่าสุด',
-            thanks: 'ขอบคุณ', thanksSub: 'ตัวเลขทุกหน้ามาจากระบบ CWM Production System ชุดเดียวกับหน้า Dashboard',
-            axisNote: 'แกนซ้าย = จำนวนชิ้น · แกนขวา = % NG ตามน้ำหนัก', periodCol: 'ช่วง', ngRateShort: '% NG (น้ำหนัก)',
-            defect: 'อาการ', share: '% ของ NG', machine: 'เครื่องจักร', definition: 'นิยาม',
-            allModels: 'รวมทุกรุ่น', byModel: 'แยกตามรุ่น', byModelNote: 'FG / NG (ชิ้น) และ NG % ตามน้ำหนักของแต่ละรุ่น'
+            targetDef: 'เป้า NG ที่ใช้ในรายงานนี้ = ≤ {t}% (ตั้งได้ตอนสร้างไฟล์)',
+            modelDetail: 'รายละเอียดรุ่น {name}', topDefects: 'อาการหลัก'
         },
         en: {
             report: 'Production & Quality Review', executive: 'Executive', customer: 'Customer',
             period: 'Data period', filters: 'Filters', generated: 'Generated',
-            summary: 'Performance overview', target: 'Production target', fg: 'Good output (FG)',
-            ng: 'Defects (NG)', weightedNg: 'Weight-based NG rate', weightedYield: 'Weight-based yield',
-            modelSummary: 'Performance by product model', modelLabel: 'Product model',
-            production: 'Production trend', monthlyProduction: 'Monthly production trend',
-            quarterlyProduction: 'Quarterly production trend', productionAxis: 'Production (pcs)',
-            ngRateLegend: 'Weight-based NG rate', quality: 'Quality & top defects',
-            monthlySorting: 'Monthly sorting results', quarterlySorting: 'Quarterly sorting results',
-            sortingAxis: 'Total Sorting workload (pcs)', sortingCapacity: 'Avg. capacity (all sorters)',
-            sortingCapacityUnit: 'pcs/active sorting day', sortingTotalLegend: 'FG + NG + pending',
-            modelSortingScope: 'By product model · grouped by Sorting record date',
+            filterShift: 'Shift', filterType: 'Shift type', all: 'All', stale: 'Filters have changed; this deck still uses the most recent search result',
+            pieces: 'pcs', kg: 'kg', pts: 'pts', noData: 'No data for this section in the selected period',
+            noWeight: 'Insufficient weight data to calculate NG %', pageSource: 'CWM Production System',
+            customerNote: 'Customer decks omit machine names, Job Orders, internal issues and cost data',
+            executiveNote: 'Data reflects the most recent Dashboard search',
+            thanks: 'Thank you', thanksSub: 'All figures come from the CWM Production System — the same data as the Dashboard',
+            summaryTitle: 'Executive summary', totalOutput: 'Total output (FG + NG)', ngRate: 'NG % (by weight)',
+            yieldRate: 'Yield % (by weight)', ngPcs: 'NG (pcs)', latest: 'Latest month', targetIs: 'Target ≤ {t}%',
+            pass: 'On target', fail: 'Above target', vsPrev: '{arrow} {diff} pts vs {prev}', keyMessages: 'Key messages',
+            msgDown: 'NG % in {cur} = {rate}, down {diff} pts from {prev} ({prevRate})',
+            msgUp: 'NG % in {cur} = {rate}, up {diff} pts from {prev} ({prevRate})',
+            msgFlat: 'NG % in {cur} = {rate}, about the same as {prev} ({prevRate})',
+            msgPass: 'Overall NG % {rate} meets the ≤ {t}% target',
+            msgFail: 'Overall NG % {rate} is {diff} pts above the {t}% target',
+            msgDefect: 'Top defect: {name} = {share} of NG · top {n} defects = {cum}',
+            msgModel: 'Highest NG % model: {name} ({rate})',
+            msgMachine: 'Highest NG machine: {name} ({share} of all NG)',
+            unitNote: 'NG % and Yield are weight-based (kg) on period totals · piece counts are supporting figures',
+            trendTitle: 'Monthly production trend', trendDown: 'NG % fell from {prevRate} ({prev}) to {rate} ({cur})',
+            trendUp: 'NG % rose from {prevRate} ({prev}) to {rate} ({cur})',
+            axisNote: 'Bars = pieces (left axis) · Line = weight-based NG % (right axis) · figure under each month = NG %',
+            fgLegend: 'FG (pcs)', ngLegend: 'NG (pcs)', ngRateLegend: 'NG %', targetLegend: 'NG target',
+            quarterly: 'Quarterly summary', quarterCol: 'Quarter', outputCol: 'Output',
+            modelsTitle: 'Comparison by model', modelsMsg: 'Model {name} has the highest NG % ({rate})', modelCol: 'Model',
+            vsTarget: 'vs target', trendCol: 'Latest month',
+            paretoTitle: 'NG defect Pareto', paretoMsg: 'Top {n} defects make up {cum} of NG — top: {name}',
+            paretoSub: 'Defects sorted by pieces · line = cumulative %', cumLegend: 'Cumulative %', defect: 'Defect',
+            share: '% of NG', cum: 'Cum. %', otherDefects: 'Other defects',
+            machinesTitle: 'Machines with highest NG', machinesMsg: 'Machine {name} has the most NG ({share} of all NG)',
+            machinesSub: 'Top 10 by NG pieces · weight-based NG % per machine', machine: 'Machine', ngShare: '% of all NG',
+            sortingTitle: 'Monthly sorting results', sortingMsg: 'Sorted FG = {good} of sorted work · {pending} pcs waiting to sort',
+            sortFg: 'FG after sorting', sortNg: 'NG after sorting', sortPending: 'Waiting to sort',
+            sortingCapacity: 'Avg. capacity (all sorters)', sortingCapacityUnit: 'pcs/active sorting day',
             sortingScope: 'Grouped by Sorting record date; shift filters do not apply',
-            sortingNote: 'Each bar combines Sorted FG + Sorted NG + pending work; average capacity includes all sorters and equals FG+NG per active sorting day · Includes Completed/Wait QC and Pending/Rejected; approved output may also appear in production totals.',
-            machines: 'Machines with highest NG', jobs: 'Production plan & Job Orders',
-            appendix: 'Appendix: definitions & data scope', fgLegend: 'FG (pcs)', ngLegend: 'NG (pcs)',
-            pieces: 'pcs', kg: 'kg', noData: 'No data for this section in the selected period',
-            noWeight: 'Insufficient weight data to calculate the NG rate',
-            defectCount: 'NG by defect (pcs)', machineNg: 'NG (pcs)', job: 'Job Order',
-            product: 'Product', jobTarget: 'Target', accounted: 'Accounted', progress: 'Progress',
-            status: 'Status', cumulativeNote: 'Job Order progress is cumulative; Dashboard KPIs use the selected date range',
-            formula: 'NG Rate = NG Kg ÷ (FG Kg + NG Kg) × 100',
-            yieldFormula: 'Yield = FG Kg ÷ (FG Kg + NG Kg) × 100',
-            periodMethod: 'Percentages use totals for the selected period; daily percentages are not averaged',
+            jobsTitle: 'Job Order status', jobsMsg: '{open} of {total} job orders have not reached target', jobsAllDone: 'All {total} job orders reached target',
+            jobsSub: 'Open job orders, least progress first · cumulative totals of each job (not only the selected period)',
+            job: 'Job Order', product: 'Model', jobTarget: 'Target', accounted: 'Accounted', progress: 'Progress', status: 'Status',
+            issuesTitle: 'Issues to follow up', issuesSub: 'Issues pulled from the data — fill in action, owner and due date before presenting',
+            issueCol: 'Issue', actionCol: 'Action', ownerCol: 'Owner', dueCol: 'Due',
+            issueDefect: 'Defect {name} — {share} of NG ({pcs} pcs)', issueMachine: 'Machine {name} — NG {pcs} pcs ({rate})',
+            issueModel: 'Model {name} — NG % {rate} above {t}% target',
+            appendix: 'Appendix: definitions & data scope', definition: 'Definition',
+            formula: 'NG % = NG kg ÷ (FG kg + NG kg) × 100', yieldFormula: 'Yield % = FG kg ÷ (FG kg + NG kg) × 100',
+            periodMethod: 'Percentages use period totals; daily percentages are not averaged',
             dayBoundary: 'Production day runs from 08:00 to 07:59 the following day',
             missingWeight: 'When weight data is unavailable, the rate is N/A and is not replaced with a piece-based rate',
-            customerNote: 'Customer decks omit machine names, Job Orders, cost data, and internal notes',
-            executiveNote: 'Data reflects the most recent Dashboard search',
-            periodGrouped: 'Monthly and quarterly totals · NG rate is recalculated from each period’s total weight',
-            slide: 'Slide', pageSource: 'CWM Production System',
-            totalProduced: 'Total FG + NG', ngWeight: 'NG by weight', fgWeight: 'FG by weight',
-            filterShift: 'Shift', filterType: 'Shift type', all: 'All', stale: 'Filters have changed; this deck still uses the most recent search result',
-            thanks: 'Thank you', thanksSub: 'All figures come from the CWM Production System — the same data as the Dashboard',
-            axisNote: 'Left axis = pieces · Right axis = weight-based NG %', periodCol: 'Period', ngRateShort: 'NG % (weight)',
-            defect: 'Defect', share: '% of NG', machine: 'Machine', definition: 'Definition',
-            allModels: 'All models', byModel: 'by model', byModelNote: 'FG / NG (pcs) and weight-based NG % for each model'
+            targetDef: 'NG target used in this deck = ≤ {t}% (set when the file is created)',
+            modelDetail: 'Model detail: {name}', topDefects: 'Top defects'
+        },
+        zh: {
+            report: '生产与质量报告', executive: '管理层版', customer: '客户版',
+            period: '数据范围', filters: '筛选条件', generated: '报告生成时间',
+            filterShift: '班次', filterType: '班次类型', all: '全部', stale: '筛选条件已更改，本报告仍使用最近一次查询结果',
+            pieces: '件', kg: 'kg', pts: '个百分点', noData: '所选期间此主题无数据',
+            noWeight: '重量数据不足，无法计算 NG %', pageSource: 'CWM Production System',
+            customerNote: '客户版不包含机台名称、工单、内部问题或成本数据',
+            executiveNote: '数据依据仪表板最近一次查询',
+            thanks: '谢谢', thanksSub: '所有数据均来自 CWM Production System，与仪表板一致',
+            summaryTitle: '管理层摘要', totalOutput: '总产量 (FG + NG)', ngRate: 'NG % (按重量)',
+            yieldRate: '良率 % (按重量)', ngPcs: 'NG (件)', latest: '最近月份', targetIs: '目标 ≤ {t}%',
+            pass: '达标', fail: '超出目标', vsPrev: '{arrow} {diff} 个百分点 (对比 {prev})', keyMessages: '重点结论',
+            msgDown: '{cur} NG % = {rate}，较 {prev} ({prevRate}) 下降 {diff} 个百分点',
+            msgUp: '{cur} NG % = {rate}，较 {prev} ({prevRate}) 上升 {diff} 个百分点',
+            msgFlat: '{cur} NG % = {rate}，与 {prev} ({prevRate}) 基本持平',
+            msgPass: '整体 NG % {rate}，达到 ≤ {t}% 目标',
+            msgFail: '整体 NG % {rate}，高于 {t}% 目标 {diff} 个百分点',
+            msgDefect: '主要不良：{name} 占 NG 的 {share} · 前 {n} 项合计 {cum}',
+            msgModel: 'NG % 最高型号：{name} ({rate})',
+            msgMachine: 'NG 最多机台：{name} (占全部 NG 的 {share})',
+            unitNote: 'NG % 与良率按整个期间合计重量 (kg) 计算 · 件数为辅助数据',
+            trendTitle: '月度生产趋势', trendDown: 'NG % 从 {prevRate} ({prev}) 降至 {rate} ({cur})',
+            trendUp: 'NG % 从 {prevRate} ({prev}) 升至 {rate} ({cur})',
+            axisNote: '柱 = 件数 (左轴) · 线 = 按重量 NG % (右轴) · 月份下方数字 = NG %',
+            fgLegend: 'FG (件)', ngLegend: 'NG (件)', ngRateLegend: 'NG %', targetLegend: 'NG 目标',
+            quarterly: '季度汇总', quarterCol: '季度', outputCol: '产量',
+            modelsTitle: '按型号对比', modelsMsg: '型号 {name} 的 NG % 最高 ({rate})', modelCol: '型号',
+            vsTarget: '对比目标', trendCol: '最近月份',
+            paretoTitle: 'NG 不良柏拉图', paretoMsg: '前 {n} 项不良占 NG 的 {cum} — 主要：{name}',
+            paretoSub: '按件数从多到少排序 · 线 = 累计 %', cumLegend: '累计 %', defect: '不良',
+            share: '占 NG %', cum: '累计 %', otherDefects: '其他不良',
+            machinesTitle: 'NG 较高的机台', machinesMsg: '机台 {name} 的 NG 最多 (占全部 NG 的 {share})',
+            machinesSub: '按 NG 件数前 10 名 · 各机台按重量 NG %', machine: '机台', ngShare: '占全部 NG %',
+            sortingTitle: '月度分选结果 (Sorting)', sortingMsg: '已分选中良品占 {good} · 待分选 {pending} 件',
+            sortFg: '分选后 FG', sortNg: '分选后 NG', sortPending: '待分选',
+            sortingCapacity: '分选人员平均产能合计', sortingCapacityUnit: '件/有分选结果的天',
+            sortingScope: '按分选记录日期分组，不使用班次筛选',
+            jobsTitle: '工单状态', jobsMsg: '{total} 张工单中有 {open} 张未达目标', jobsAllDone: '全部 {total} 张工单已达目标',
+            jobsSub: '显示未完成工单，进度最低在前 · 为工单累计数量 (不仅限所选期间)',
+            job: '工单', product: '型号', jobTarget: '目标', accounted: '累计', progress: '进度', status: '状态',
+            issuesTitle: '需跟进事项', issuesSub: '系统根据数据提取的事项 — 演示前请填写对策、负责人及完成日期',
+            issueCol: '事项', actionCol: '对策', ownerCol: '负责人', dueCol: '完成日期',
+            issueDefect: '不良 {name} — 占 NG 的 {share} ({pcs} 件)', issueMachine: '机台 {name} — NG {pcs} 件 ({rate})',
+            issueModel: '型号 {name} — NG % {rate} 超出 {t}% 目标',
+            appendix: '附录：定义与数据范围', definition: '定义',
+            formula: 'NG % = NG kg ÷ (FG kg + NG kg) × 100', yieldFormula: '良率 % = FG kg ÷ (FG kg + NG kg) × 100',
+            periodMethod: '百分比根据期间合计计算，而非每日百分比的平均',
+            dayBoundary: '生产日为 08:00 至次日 07:59',
+            missingWeight: '若无重量数据，系统显示 N/A，不以件数比率代替',
+            targetDef: '本报告使用的 NG 目标 = ≤ {t}% (生成文件时设置)',
+            modelDetail: '型号详情：{name}', topDefects: '主要不良'
         }
     };
+
+    // เติมค่าในข้อความ: fmt('เป้า ≤ {t}%', { t: 0.5 })
+    function fmt(template, values) {
+        return String(template).replace(/\{(\w+)\}/g, (m, k) => (values && values[k] !== undefined ? values[k] : m));
+    }
 
     let pptxLoadPromise = null;
 
@@ -189,22 +284,30 @@
         return [...names].sort((a, b) => a.localeCompare(b));
     }
 
+    // โครงใหม่: เล่าเป็นเรื่องเดียว ~8-10 สไลด์ ไม่ว่าจะมีกี่รุ่น (รายรุ่นละเอียดอยู่ในภาคผนวกแบบเลือกได้)
     function getSelectedSlideCount() {
         const data = getData() || {};
         const audience = document.getElementById('pptx-audience');
-        const customer = audience && audience.value === 'customer';
-        const modelCount = getModelNames(data, 'summary').length;
-        let count = 2 + modelCount;
-        if (isSectionSelected('production')) {
-            const models = getModelNames(data, 'production').length;
-            count += 2 + models * 2 + (models > 2 ? 2 : 0); // รุ่นเกิน 2 = ตารางแยกรุ่นอีกหน้า (รายเดือน/ไตรมาส)
-        }
-        if (isSectionSelected('sorting')) count += 2 + getModelNames(data, 'sorting').length * 2;
-        if (isSectionSelected('quality')) count += getModelNames(data, 'quality').length + 1;
-        if (!customer && isSectionSelected('machines')) count += getModelNames(data, 'machines').length + 1;
-        if (!customer && isSectionSelected('jobOrders')) count += getModelNames(data, 'jobOrders').length + 1;
+        const internal = !(audience && audience.value === 'customer');
+        const models = getModelNames(data, 'summary').length;
+        let count = 3; // ปก + สรุปผู้บริหาร + ปิด
+        if (isSectionSelected('production')) count += 1;
+        if (isSectionSelected('models') && models >= 2) count += 1;
+        if (isSectionSelected('quality')) count += 1;
+        if (internal && isSectionSelected('machines')) count += 1;
+        if (isSectionSelected('sorting')) count += 1;
+        if (internal && isSectionSelected('jobOrders')) count += 1;
+        if (internal && isSectionSelected('issues')) count += 1;
         if (isSectionSelected('appendix')) count += 1;
-        return count + 1; // สไลด์ปิด
+        if (isSectionSelected('modelDetail')) count += models;
+        return count;
+    }
+
+    const TARGET_KEY = 'CWM_PPTX_NG_TARGET';
+    function getNgTarget() {
+        const input = document.getElementById('pptx-ng-target');
+        const value = parseFloat(input ? input.value : '');
+        return Number.isFinite(value) && value >= 0 ? value : 0.5;
     }
 
     function updateSlideCount() {
@@ -261,23 +364,32 @@
         const staleNotice = document.getElementById('pptx-stale-notice');
 
         audience.value = 'executive';
-        language.value = 'th';
+        // ภาษาในสไลด์เริ่มตามภาษาหน้าเว็บ
+        const pageLang = window.i18n && window.i18n.lang;
+        language.value = TEXT[pageLang] ? pageLang : 'th';
         modal.dataset.lastAudience = 'executive';
         modal.querySelectorAll('[data-pptx-section]').forEach(input => {
-            input.checked = input.dataset.pptxSection !== 'summary';
+            input.checked = input.dataset.default !== '0';
             input.disabled = false;
         });
+        const targetInput = document.getElementById('pptx-ng-target');
+        if (targetInput) {
+            let saved = null;
+            try { saved = localStorage.getItem(TARGET_KEY); } catch (e) {}
+            targetInput.value = saved !== null && saved !== '' ? saved : '0.5';
+            targetInput.onchange = function () { try { localStorage.setItem(TARGET_KEY, targetInput.value); } catch (e) {} };
+        }
         modal.querySelectorAll('[data-pptx-internal-option]').forEach(option => {
             option.classList.remove('opacity-50', 'cursor-not-allowed');
         });
 
-        const labels = TEXT.th;
+        const labels = TEXT[language.value] || TEXT.th;
         range.textContent = `${labels.period}: ${period} · ${getFiltersLabel(meta, labels)}`;
         const isStale = typeof window.isFilterStale === 'function' && window.isFilterStale();
         staleNotice.textContent = labels.stale;
         staleNotice.classList.toggle('hidden', !isStale);
         const count = document.getElementById('pptx-slide-count');
-        count.dataset.label = language.value === 'th' ? 'จำนวนสไลด์โดยประมาณ' : 'Estimated slides';
+        count.dataset.label = { th: 'จำนวนสไลด์โดยประมาณ', en: 'Estimated slides', zh: '预计幻灯片数量' }[language.value];
         updateAudienceNote();
         updateSlideCount();
 
@@ -286,7 +398,7 @@
         });
         language.onchange = function () {
             const currentLabels = TEXT[language.value] || TEXT.th;
-            count.dataset.label = language.value === 'th' ? 'จำนวนสไลด์โดยประมาณ' : 'Estimated slides';
+            count.dataset.label = { th: 'จำนวนสไลด์โดยประมาณ', en: 'Estimated slides', zh: '预计幻灯片数量' }[language.value];
             range.textContent = `${currentLabels.period}: ${period} · ${getFiltersLabel(meta, currentLabels)}`;
             staleNotice.textContent = currentLabels.stale;
             updateAudienceNote();
@@ -334,7 +446,7 @@
     // แถบน้ำเงินบนสุด · หัวข้อ/คำอธิบาย · ท้ายหน้า + เลขหน้า · ปก/ปิดพื้นเข้ม
     // กราฟเป็นกราฟจริงของ PowerPoint (แก้ข้อมูล/สีต่อได้) · ตารางหัวเข้ม แถวสลับสี
     // ==========================================
-    const FONT = 'Tahoma';
+    let FONT = 'Tahoma'; // ภาษาจีนใช้ Microsoft YaHei (ตั้งตอนสร้างไฟล์)
     const MASTER = 'CWM_BODY';
 
     function addText(slide, text, options) {
@@ -381,7 +493,7 @@
             slide.addShape(pptx.ShapeType.roundRect, { x: x, y: yy, w: w, h: h, fill: { color: COLORS.soft }, line: { color: COLORS.line }, rectRadius: 0.08 });
             addText(slide, card.value, { x: x + 0.15, y: yy + 0.12, w: w - 0.3, h: 0.65, fontSize: String(card.value).length > 12 ? 20 : 28, bold: true, color: card.color || COLORS.ink, fit: 'shrink' });
             addText(slide, card.label, { x: x + 0.15, y: yy + 0.78, w: w - 0.3, h: 0.3, fontSize: 12, color: COLORS.muted, fit: 'shrink' });
-            if (card.sub) addText(slide, card.sub, { x: x + 0.15, y: yy + 1.04, w: w - 0.3, h: 0.25, fontSize: 10, color: COLORS.muted, fit: 'shrink' });
+            if (card.sub) addText(slide, card.sub, { x: x + 0.15, y: yy + 1.04, w: w - 0.3, h: 0.25, fontSize: 10, color: card.subColor || COLORS.muted, bold: !!card.subColor, fit: 'shrink' });
         });
         return y + Math.ceil(cards.length / perRow) * (h + gap);
     }
@@ -449,243 +561,383 @@
         addText(slide, deck.labels.thanksSub, { x: 0.5, y: 3.7, w: 12.3, h: 0.6, fontSize: 14, color: 'CBD5E1', align: 'center' });
     }
 
-    function addSummarySlide(deck, data, model) {
-        const title = model ? `${deck.labels.modelSummary} · ${model}` : deck.labels.summary;
-        const slide = bodySlide(deck, title, `${deck.labels.period}: ${deck.period} · ${deck.filters}`);
-        const fg = number(data.totalFg);
-        const ng = getNgPcs(data);
-        const rates = getWeightedRates(data);
-        addCards(slide, deck.pptx, [
-            { label: deck.labels.fg, value: `${formatNumber(fg, deck.language)} ${deck.labels.pieces}`, color: COLORS.good, sub: `${deck.labels.fgWeight}: ${formatNumber(rates.fgKg, deck.language, 2)} ${deck.labels.kg}` },
-            { label: deck.labels.ng, value: `${formatNumber(ng, deck.language)} ${deck.labels.pieces}`, color: COLORS.bad, sub: `${deck.labels.ngWeight}: ${formatNumber(rates.ngKg, deck.language, 2)} ${deck.labels.kg}` },
-            { label: deck.labels.weightedYield, value: formatPercent(rates.yieldRate, deck.language), color: COLORS.good },
-            { label: deck.labels.weightedNg, value: formatPercent(rates.ngRate, deck.language), color: COLORS.bad },
-            { label: deck.labels.totalProduced, value: `${formatNumber(fg + ng, deck.language)} ${deck.labels.pieces}`, color: COLORS.primary }
-        ], 1.6, 4);
-        footNote(slide, rates.ngRate === null ? deck.labels.noWeight : `${deck.labels.formula} · ${deck.labels.yieldFormula}`);
+    // ---------- วิเคราะห์ข้อมูลครั้งเดียว ใช้ทั้ง deck (ข้อความสรุป + ทุกสไลด์อิงตัวเลขชุดเดียวกัน) ----------
+    function sumBy(rows, key) { return rows.reduce((a, r) => a + number(r[key]), 0); }
+
+    function compareMonths(rows) {
+        const rated = rows.filter(b => b.ngRate !== null && b.ngRate !== undefined);
+        const cur = rated[rated.length - 1] || null;
+        const prev = rated.length > 1 ? rated[rated.length - 2] : null;
+        const diff = cur && prev ? cur.ngRate - prev.ngRate : null;
+        return { cur, prev, diff, dir: diff === null ? null : diff < -0.005 ? 'down' : diff > 0.005 ? 'up' : 'flat' };
     }
 
-    // FG + NG ซ้อนเป็นแท่งเดียว (แกนซ้าย = ชิ้น) + เส้น % NG ตามน้ำหนัก (แกนขวา) + ตารางสรุปใต้กราฟ
-    function addProductionSlide(deck, data, period, model) {
-        const title = period === 'month' ? deck.labels.monthlyProduction : deck.labels.quarterlyProduction;
-        const slide = bodySlide(deck, model ? `${title} · ${model}` : title,
-            `${deck.labels.period}: ${deck.period} · ${deck.labels.axisNote}`);
-        const buckets = getTrendBuckets(data, period, deck.language, model);
-        if (!buckets.length || !buckets.some(row => row.fg + row.ng > 0)) { emptyNote(slide, deck.labels.noData); return; }
+    function getMachineRows(data) {
+        return Object.entries(data.machineData || {}).map(([name, item]) => {
+            let fgKg = 0, ngKg = 0, complete = true;
+            Object.entries(item.byModel || {}).forEach(([product, v]) => {
+                if (typeof window.getWppStrict === 'function' && window.getWppStrict(product) !== null) {
+                    fgKg += window.getKgFromPcs(product, number(v.fg));
+                    ngKg += number(v.ngKg);
+                } else if (number(v.fg) + number(v.ngPcs) > 0) complete = false;
+            });
+            const ngPcs = item.ngTotalPcs !== undefined ? number(item.ngTotalPcs) : number(item.ngTotal);
+            return { name, ngPcs, ngRate: complete && fgKg + ngKg > 0 ? ngKg / (fgKg + ngKg) * 100 : null };
+        }).filter(r => r.ngPcs > 0).sort((a, b) => b.ngPcs - a.ngPcs);
+    }
 
-        const labels = buckets.map(row => row.label);
-        const hasRate = buckets.some(row => row.ngRate !== null);
-        const withTable = buckets.length <= 12;
-        // สไลด์รวม: ตารางแยกตามรุ่นใต้ยอดรวม (FG / NG / NG % ตามน้ำหนัก ของแต่ละรุ่น)
-        // รุ่นไม่เกิน 2 = อยู่หน้าเดียวกับกราฟ, มากกว่านั้น = ตารางเต็มหน้าในสไลด์ถัดไป
-        const modelRows = !model && withTable ? getModelBreakdownRows(deck, data, period, buckets) : [];
-        const modelsInline = modelRows.length > 0 && modelRows.length <= 6;
-        // หน้ากราฟแสดงเฉพาะ NG % ของแต่ละรุ่น (แถวละรุ่น) ใต้ยอดรวม — FG/NG รายรุ่นดูได้ที่ตารางแยกรุ่น
-        const rateRows = modelRows.filter((row, i) => i % 3 === 2);
-        const tableRowH = rateRows.length ? (rateRows.length > 4 ? 0.22 : 0.24) : 0.28;
-        const tableH = (4 + rateRows.length) * tableRowH;
-        const chartH = withTable ? Math.max(2.8, 6.9 - 1.4 - 0.1 - tableH) : 5.2;
+    // ชื่ออาการ (ข้อมูลจากชีต) ตามภาษาของสไลด์: พจนานุกรมหน้าเว็บก่อน ไม่มีก็ใช้ภาษาอังกฤษในวงเล็บ
+    //   short = ตัดวงเล็บท้ายออก ใช้ในหัวข้อ/แกนกราฟ
+    function defectName(deck, raw, short) {
+        let name = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (deck.language !== 'th') {
+            const d = window.I18N_DICT && window.I18N_DICT[name];
+            if (d) name = d[deck.language === 'en' ? 0 : 1];
+            else {
+                const m = name.match(/\(([^()]*[A-Za-z][^()]*)\)\s*$/);
+                if (m) name = m[1].trim();
+            }
+        }
+        if (short) {
+            const cut = name.replace(/\s*\([^()]*\)\s*$/, '').trim();
+            if (cut) name = cut;
+        }
+        return name;
+    }
+
+    function analyze(deck, data) {
+        const lang = deck.language;
+        const rates = getWeightedRates(data);
+        const fg = number(data.totalFg), ng = getNgPcs(data);
+        const months = getTrendBuckets(data, 'month', lang).filter(b => b.fg + b.ng > 0);
+        const vals = data.ngValuesPcs || data.ngValues || [];
+        const defects = (data.ngLabels || []).map((name, i) => ({ label: defectName(deck, name), short: defectName(deck, name, true), value: number(vals[i]) }))
+            .filter(r => r.value > 0).sort((a, b) => b.value - a.value);
+        const defectTotal = sumBy(defects, 'value');
+        const models = getModelNames(data, 'summary').map(name => {
+            const pd = getModelProductionData(data, name);
+            return Object.assign({ name, fg: pd.totalFg, ng: pd.totalNgPcs, ngRate: getWeightedRates(pd).ngRate },
+                compareMonths(getTrendBuckets(data, 'month', lang, name).filter(b => b.fg + b.ng > 0)));
+        }).filter(m => m.fg + m.ng > 0);
+        const machines = getMachineRows(data);
+        return { rates, fg, ng, months, trend: compareMonths(months), defects, defectTotal, models, machines,
+                 machineNgTotal: sumBy(machines, 'ngPcs') };
+    }
+
+    const pct = (deck, v) => formatPercent(v, deck.language);
+    const pts = (deck, v) => formatNumber(Math.abs(v), deck.language, 2);
+    const isOver = (deck, rate) => rate !== null && rate !== undefined && rate > deck.target + 1e-9;
+    const rateColor = (deck, rate) => rate === null || rate === undefined ? COLORS.muted : isOver(deck, rate) ? COLORS.bad : COLORS.good;
+    const dirColor = dir => dir === 'down' ? COLORS.good : dir === 'up' ? COLORS.bad : COLORS.muted;
+    const dirArrow = dir => dir === 'down' ? '▼' : dir === 'up' ? '▲' : '≈';
+
+    // ข้อความสรุปอัตโนมัติ (สูงสุด 5 ข้อ) — tone: good / bad / info
+    function buildMessages(deck, f) {
+        const L = deck.labels, out = [];
+        const t = f.trend;
+        if (t.cur && t.prev) {
+            const key = t.dir === 'down' ? 'msgDown' : t.dir === 'up' ? 'msgUp' : 'msgFlat';
+            out.push({ tone: t.dir === 'down' ? 'good' : t.dir === 'up' ? 'bad' : 'info',
+                text: fmt(L[key], { cur: t.cur.label, rate: pct(deck, t.cur.ngRate), diff: pts(deck, t.diff), prev: t.prev.label, prevRate: pct(deck, t.prev.ngRate) }) });
+        }
+        if (f.rates.ngRate !== null) {
+            const over = isOver(deck, f.rates.ngRate);
+            out.push({ tone: over ? 'bad' : 'good', text: fmt(L[over ? 'msgFail' : 'msgPass'], {
+                rate: pct(deck, f.rates.ngRate), t: deck.target, diff: pts(deck, f.rates.ngRate - deck.target) }) });
+        }
+        if (f.defects.length) {
+            const n = Math.min(3, f.defects.length);
+            out.push({ tone: 'info', text: fmt(L.msgDefect, {
+                name: f.defects[0].short, share: pct(deck, f.defects[0].value / f.defectTotal * 100), n: n,
+                cum: pct(deck, sumBy(f.defects.slice(0, n), 'value') / f.defectTotal * 100) }) });
+        }
+        const rated = f.models.filter(m => m.ngRate !== null);
+        if (rated.length >= 2) {
+            const worst = rated.slice().sort((a, b) => b.ngRate - a.ngRate)[0];
+            out.push({ tone: isOver(deck, worst.ngRate) ? 'bad' : 'info', text: fmt(L.msgModel, { name: worst.name, rate: pct(deck, worst.ngRate) }) });
+        }
+        if (deck.internal && f.machines.length) {
+            const m = f.machines[0];
+            out.push({ tone: 'info', text: fmt(L.msgMachine, { name: m.name, share: pct(deck, m.ngPcs / f.machineNgTotal * 100) }) });
+        }
+        return out.slice(0, 5);
+    }
+
+    // ---------- สไลด์ ----------
+    function addSummarySlide(deck, data, f) {
+        const L = deck.labels;
+        const slide = bodySlide(deck, L.summaryTitle, `${L.period}: ${deck.period} · ${deck.filters}`);
+        const over = isOver(deck, f.rates.ngRate);
+        const cards = [
+            { label: L.totalOutput, value: `${formatNumber(f.fg + f.ng, deck.language)} ${L.pieces}`, color: COLORS.primary,
+              sub: `FG ${formatNumber(f.fg, deck.language)} · NG ${formatNumber(f.ng, deck.language)}` },
+            { label: L.ngRate, value: pct(deck, f.rates.ngRate), color: rateColor(deck, f.rates.ngRate),
+              sub: `${fmt(L.targetIs, { t: deck.target })} · ${f.rates.ngRate === null ? 'N/A' : over ? L.fail : L.pass}` },
+            { label: L.yieldRate, value: pct(deck, f.rates.yieldRate), color: COLORS.good }
+        ];
+        const t = f.trend;
+        if (t.cur) {
+            cards.push({ label: `${L.latest} (${t.cur.label})`, value: pct(deck, t.cur.ngRate), color: rateColor(deck, t.cur.ngRate),
+                sub: t.prev ? fmt(L.vsPrev, { arrow: dirArrow(t.dir), diff: pts(deck, t.diff), prev: t.prev.label }) : '', subColor: dirColor(t.dir) });
+        } else {
+            cards.push({ label: L.ngPcs, value: `${formatNumber(f.ng, deck.language)} ${L.pieces}`, color: COLORS.bad });
+        }
+        addCards(slide, deck.pptx, cards, 1.45, 4);
+
+        const messages = buildMessages(deck, f);
+        addText(slide, L.keyMessages, { x: 0.5, y: 3.15, w: 12.3, h: 0.45, fontSize: 18, bold: true });
+        messages.forEach((m, i) => {
+            const y = 3.72 + i * 0.56;
+            const color = m.tone === 'good' ? COLORS.good : m.tone === 'bad' ? COLORS.bad : COLORS.primary;
+            slide.addShape(deck.pptx.ShapeType.ellipse, { x: 0.6, y: y + 0.15, w: 0.18, h: 0.18, fill: { color: color }, line: { color: color } });
+            addText(slide, m.text, { x: 0.95, y: y, w: 11.85, h: 0.48, fontSize: 16, fit: 'shrink' });
+        });
+        if (!messages.length) emptyNote(slide, L.noData, 4.2);
+        footNote(slide, f.rates.ngRate === null ? L.noWeight : L.unitNote);
+    }
+
+    // กราฟแท่ง FG/NG (ชิ้น) + เส้น NG % และเส้นเป้า (แกนขวา) — ใต้ชื่อเดือนแสดง NG % ของเดือนนั้น
+    function addTrendChart(slide, deck, buckets, box) {
+        const L = deck.labels;
+        const hasRate = buckets.some(b => b.ngRate !== null);
+        const labels = buckets.map(b => hasRate ? `${b.label}\n${pct(deck, b.ngRate)}` : b.label);
         const charts = [{
             type: deck.pptx.charts.BAR,
             data: [
-                { name: deck.labels.fgLegend, labels: labels, values: buckets.map(row => row.fg) },
-                { name: deck.labels.ngLegend, labels: labels, values: buckets.map(row => row.ng) }
+                { name: L.fgLegend, labels: labels, values: buckets.map(b => b.fg) },
+                { name: L.ngLegend, labels: labels, values: buckets.map(b => b.ng) }
             ],
             options: { chartColors: [COLORS.good, COLORS.bad], barGrouping: 'stacked', barGapWidthPct: 50 }
         }];
         if (hasRate) {
             charts.push({
                 type: deck.pptx.charts.LINE,
-                // ช่วงที่น้ำหนักไม่ครบ = ไม่มีค่า (ไม่แทนด้วย % ตามชิ้น)
-                data: [{ name: deck.labels.ngRateLegend, labels: labels, values: buckets.map(row => row.ngRate === null ? null : Math.round(row.ngRate * 100) / 100) }],
-                options: {
-                    chartColors: [COLORS.warn], lineSize: 2.5, lineDataSymbol: 'circle', lineDataSymbolSize: 7,
-                    secondaryValAxis: true, secondaryCatAxis: true,
-                    showValue: buckets.length <= 12, dataLabelFormatCode: '0.00"%"', dataLabelPosition: 't',
-                    dataLabelFontFace: FONT, dataLabelFontSize: 9, dataLabelColor: COLORS.warn
-                }
+                data: [
+                    { name: L.ngRateLegend, labels: labels, values: buckets.map(b => b.ngRate === null ? null : Math.round(b.ngRate * 100) / 100) },
+                    { name: `${L.targetLegend} ${deck.target}%`, labels: labels, values: buckets.map(() => deck.target) }
+                ],
+                options: { chartColors: [COLORS.warn, COLORS.faint], lineSize: 2.5, lineDataSymbol: 'circle', lineDataSymbolSize: 6,
+                    secondaryValAxis: true, secondaryCatAxis: true }
             });
         }
-        const axisBase = { valAxisTitleFontFace: FONT, valAxisTitleFontSize: 10, valAxisLabelFontFace: FONT, valAxisLabelFontSize: 10 };
+        const axisBase = { valAxisLabelFontFace: FONT, valAxisLabelFontSize: 10 };
         slide.addChart(charts, {
-            x: 0.5, y: 1.4, w: 12.3, h: chartH,
-            catAxisLabelFontFace: FONT, catAxisLabelFontSize: labels.length > 20 ? 8 : 10,
+            x: box.x, y: box.y, w: box.w, h: box.h,
+            catAxisLabelFontFace: FONT, catAxisLabelFontSize: buckets.length > 12 ? 8 : 10,
             valAxes: hasRate ? [
-                Object.assign({ showValAxisTitle: true, valAxisTitle: deck.labels.pieces, valAxisLabelFormatCode: '#,##0', valGridLine: { color: 'EEEEEE', size: 0.5 } }, axisBase),
-                Object.assign({ showValAxisTitle: true, valAxisTitle: deck.labels.ngRateLegend, valAxisLabelFormatCode: '0.0"%"', valAxisMinVal: 0, valGridLine: { style: 'none' } }, axisBase)
-            ] : [Object.assign({ showValAxisTitle: true, valAxisTitle: deck.labels.pieces, valAxisLabelFormatCode: '#,##0', valGridLine: { color: 'EEEEEE', size: 0.5 } }, axisBase)],
+                Object.assign({ valAxisLabelFormatCode: '#,##0', valGridLine: { color: 'EEEEEE', size: 0.5 } }, axisBase),
+                Object.assign({ valAxisLabelFormatCode: '0.0"%"', valAxisMinVal: 0, valGridLine: { style: 'none' } }, axisBase)
+            ] : [Object.assign({ valAxisLabelFormatCode: '#,##0', valGridLine: { color: 'EEEEEE', size: 0.5 } }, axisBase)],
             catAxes: hasRate ? [{ catAxisTitle: '' }, { catAxisHidden: true }] : undefined,
             showLegend: true, legendPos: 't', legendFontFace: FONT, legendFontSize: 11
         });
-        const totalRows = [
-            [`${deck.labels.allModels} · FG`].concat(buckets.map(row => formatNumber(row.fg, deck.language))),
-            [`${deck.labels.allModels} · NG`].concat(buckets.map(row => formatNumber(row.ng, deck.language))),
-            [`${deck.labels.allModels} · ${deck.labels.ngRateShort}`].concat(buckets.map(row => formatPercent(row.ngRate, deck.language)))
-        ];
-        const header = [deck.labels.periodCol].concat(labels);
-        const numeric = [false].concat(labels.map(() => true));
-        if (withTable) {
-            const rows = totalRows.concat(rateRows);
+        return hasRate;
+    }
+
+    function addTrendSlide(deck, data, f) {
+        const L = deck.labels, t = f.trend;
+        const title = t.cur && t.prev && t.dir !== 'flat'
+            ? fmt(L[t.dir === 'down' ? 'trendDown' : 'trendUp'], { prevRate: pct(deck, t.prev.ngRate), prev: t.prev.label, rate: pct(deck, t.cur.ngRate), cur: t.cur.label })
+            : L.trendTitle;
+        const slide = bodySlide(deck, title, `${L.period}: ${deck.period} · ${L.axisNote}`);
+        if (!f.months.length) { emptyNote(slide, L.noData); return; }
+        const quarters = getTrendBuckets(data, 'quarter', deck.language).filter(b => b.fg + b.ng > 0).slice(-6);
+        const withQuarters = quarters.length >= 2;
+        const hasRate = addTrendChart(slide, deck, f.months.slice(-12), { x: 0.5, y: 1.4, w: withQuarters ? 8.5 : 12.3, h: 5.2 });
+        if (withQuarters) {
             addTable(slide, {
-                headers: header, rows: rows, numeric: numeric,
-                cellOpts: (ri, ci) => ri < 3 ? breakdownCellOpts(totalRows)(ri, ci)
-                    : Object.assign({ fill: { color: COLORS.soft } }, ci > 0 ? { color: COLORS.warn } : {})
-            }, 0.5, 1.45 + chartH, 12.3, { fontSize: rateRows.length ? 9 : 10, rowH: tableRowH, colW: breakdownColW(labels.length) });
+                caption: L.quarterly,
+                headers: [L.quarterCol, L.outputCol, L.ngRateLegend],
+                rows: quarters.map(q => [q.label, formatAxisQuantity(q.fg + q.ng, deck.language), pct(deck, q.ngRate)]),
+                numeric: [false, true, true],
+                cellOpts: (ri, ci) => ci === 2 ? { bold: true, color: rateColor(deck, quarters[ri].ngRate) } : null
+            }, 9.25, 1.5, 3.55, { fontSize: 12, rowH: 0.42, colW: [1.25, 1.15, 1.15] });
         }
-        if (!hasRate) footNote(slide, deck.labels.noWeight);
-
-        if (modelRows.length && !modelsInline) {
-            const next = bodySlide(deck, `${title} · ${deck.labels.byModel}`,
-                `${deck.labels.period}: ${deck.period} · ${deck.labels.byModelNote}`);
-            const rows = totalRows.concat(modelRows);
-            const rowH = Math.min(0.32, 5.35 / (rows.length + 1));
-            addTable(next, { headers: header, rows: rows, numeric: numeric, cellOpts: breakdownCellOpts(rows) },
-                0.5, 1.5, 12.3, { fontSize: rowH < 0.27 ? 9 : 10, rowH: rowH, colW: breakdownColW(labels.length) });
-        }
+        if (!hasRate) footNote(slide, L.noWeight);
     }
 
-    // แถว FG / NG / NG % (ตามน้ำหนัก) ของแต่ละรุ่น เรียงคอลัมน์ตามช่วงเดียวกับยอดรวม
-    function getModelBreakdownRows(deck, data, period, buckets) {
-        const rows = [];
-        getModelNames(data, 'production').forEach(name => {
-            const byKey = new Map(getTrendBuckets(data, period, deck.language, name).map(b => [b.key, b]));
-            const cells = buckets.map(b => byKey.get(b.key) || { fg: 0, ng: 0, ngRate: null });
-            if (!cells.some(c => c.fg + c.ng > 0)) return;
-            rows.push([`${name} · FG`].concat(cells.map(c => formatNumber(c.fg, deck.language))));
-            rows.push([`${name} · NG`].concat(cells.map(c => formatNumber(c.ng, deck.language))));
-            rows.push([`${name} · ${deck.labels.ngRateShort}`].concat(cells.map(c => formatPercent(c.ngRate, deck.language))));
+    function addModelsSlide(deck, data, f) {
+        const L = deck.labels;
+        const models = f.models.slice().sort((a, b) => (b.ngRate === null ? -1 : b.ngRate) - (a.ngRate === null ? -1 : a.ngRate));
+        if (models.length < 2) return;
+        const worst = models.find(m => m.ngRate !== null);
+        const slide = bodySlide(deck, worst ? fmt(L.modelsMsg, { name: worst.name, rate: pct(deck, worst.ngRate) }) : L.modelsTitle,
+            `${L.modelsTitle} · ${L.period}: ${deck.period} · ${fmt(L.targetIs, { t: deck.target })}`);
+        const rated = models.filter(m => m.ngRate !== null);
+        if (rated.length) {
+            slide.addChart([
+                { type: deck.pptx.charts.BAR, data: [{ name: L.ngRateLegend, labels: rated.map(m => m.name), values: rated.map(m => Math.round(m.ngRate * 100) / 100) }],
+                  options: { chartColors: [COLORS.warn], barGapWidthPct: 60, showValue: true, dataLabelFormatCode: '0.00"%"', dataLabelFontFace: FONT, dataLabelFontSize: 11 } },
+                { type: deck.pptx.charts.LINE, data: [{ name: `${L.targetLegend} ${deck.target}%`, labels: rated.map(m => m.name), values: rated.map(() => deck.target) }],
+                  options: { chartColors: [COLORS.bad], lineSize: 2, lineDataSymbol: 'none' } }
+            ], {
+                x: 0.5, y: 1.45, w: 5.4, h: 5.1, catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11,
+                valAxisLabelFontFace: FONT, valAxisLabelFontSize: 10, valAxisLabelFormatCode: '0.0"%"', valAxisMinVal: 0,
+                valGridLine: { color: 'EEEEEE', size: 0.5 }, showLegend: true, legendPos: 't', legendFontFace: FONT, legendFontSize: 10
+            });
+        }
+        addTable(slide, {
+            headers: [L.modelCol, L.outputCol, L.ngPcs, L.ngRateLegend, L.vsTarget, L.trendCol],
+            rows: models.map(m => [
+                m.name, formatNumber(m.fg + m.ng, deck.language), formatNumber(m.ng, deck.language), pct(deck, m.ngRate),
+                m.ngRate === null ? '—' : isOver(deck, m.ngRate) ? `✗ ${L.fail}` : `✓ ${L.pass}`,
+                m.cur ? `${pct(deck, m.cur.ngRate)}${m.prev ? ` ${dirArrow(m.dir)}` : ''}` : '—'
+            ]),
+            numeric: [false, true, true, true, false, true],
+            cellOpts: (ri, ci) => {
+                const m = models[ri];
+                if (ci === 3 || ci === 4) return { bold: true, color: rateColor(deck, m.ngRate) };
+                if (ci === 5) return { color: dirColor(m.dir) };
+                return ci === 0 ? { bold: true } : null;
+            }
+        }, 6.1, 1.5, 6.7, { fontSize: models.length > 8 ? 10 : 12, rowH: models.length > 8 ? 0.34 : 0.42, colW: [1.35, 1.25, 1.0, 0.95, 1.15, 1.0] });
+    }
+
+    function addParetoSlide(deck, data, f) {
+        const L = deck.labels;
+        const top = f.defects.slice(0, 8);
+        if (f.defects.length > 8) top.push({ label: L.otherDefects, short: L.otherDefects, value: sumBy(f.defects.slice(8), 'value') });
+        let run = 0;
+        const rows = top.map(r => { run += r.value; return Object.assign({ share: r.value / f.defectTotal * 100, cum: run / f.defectTotal * 100 }, r); });
+        const n = Math.min(3, f.defects.length);
+        const title = f.defects.length ? fmt(L.paretoMsg, { n: n, cum: pct(deck, sumBy(f.defects.slice(0, n), 'value') / f.defectTotal * 100), name: f.defects[0].short }) : L.paretoTitle;
+        const slide = bodySlide(deck, title, `${L.paretoTitle} · ${L.period}: ${deck.period} · ${L.paretoSub}`);
+        if (!rows.length) { emptyNote(slide, L.noData); return; }
+        const labels = rows.map(r => r.short.length > 22 ? r.short.slice(0, 21) + '…' : r.short);
+        slide.addChart([
+            { type: deck.pptx.charts.BAR, data: [{ name: L.ngPcs, labels: labels, values: rows.map(r => r.value) }],
+              options: { chartColors: [COLORS.bad], barGapWidthPct: 40 } },
+            { type: deck.pptx.charts.LINE, data: [{ name: L.cumLegend, labels: labels, values: rows.map(r => Math.round(r.cum * 10) / 10) }],
+              options: { chartColors: [COLORS.primary], lineSize: 2.5, lineDataSymbol: 'circle', lineDataSymbolSize: 6, secondaryValAxis: true, secondaryCatAxis: true } }
+        ], {
+            x: 0.5, y: 1.45, w: 7.6, h: 5.1, catAxisLabelFontFace: FONT, catAxisLabelFontSize: 9,
+            valAxes: [
+                { valAxisLabelFormatCode: '#,##0', valAxisLabelFontFace: FONT, valAxisLabelFontSize: 10, valGridLine: { color: 'EEEEEE', size: 0.5 } },
+                { valAxisLabelFormatCode: '0"%"', valAxisMinVal: 0, valAxisMaxVal: 100, valAxisLabelFontFace: FONT, valAxisLabelFontSize: 10, valGridLine: { style: 'none' } }
+            ],
+            catAxes: [{ catAxisTitle: '' }, { catAxisHidden: true }],
+            showLegend: true, legendPos: 't', legendFontFace: FONT, legendFontSize: 10
         });
-        return rows;
-    }
-
-    // แถว NG % เป็นตัวหนา (สีตามกลุ่ม) แบ่งกลุ่มรุ่นด้วยสีพื้น ให้อ่านทีละรุ่นได้ง่าย
-    function breakdownCellOpts(rows) {
-        return (ri, ci) => {
-            const group = Math.floor(ri / 3);
-            const opts = { fill: { color: group % 2 ? COLORS.soft : COLORS.white } };
-            if (ri % 3 === 2) { opts.bold = true; if (ci > 0) opts.color = COLORS.warn; }
-            if (ci === 0 && ri % 3 === 0) opts.bold = true;
-            return opts;
-        };
-    }
-
-    function breakdownColW(periods) {
-        const first = 2.5;
-        const rest = (12.3 - first) / Math.max(1, periods);
-        return [first].concat(Array(periods).fill(rest));
-    }
-
-    // งาน Sorting: แท่งเดียวรวม FG + NG + รอคัด พร้อมตัวเลขบนหัวแท่ง
-    function addSortingSlide(deck, data, period, model) {
-        const title = period === 'month' ? deck.labels.monthlySorting : deck.labels.quarterlySorting;
-        const scope = model ? deck.labels.modelSortingScope : deck.labels.sortingScope;
-        const buckets = getSortingBuckets(data, period, deck.language, model);
-        const totalSorted = buckets.reduce((sum, row) => sum + row.fgPcs + row.ngPcs, 0);
-        const activeDays = buckets.reduce((sum, row) => sum + row.activeDays, 0);
-        const avgCapacity = activeDays > 0 ? formatNumber(totalSorted / activeDays, deck.language, 0) : 'N/A';
-        const slide = bodySlide(deck, model ? `${title} · ${model}` : title,
-            `${deck.labels.period}: ${deck.period} · ${scope} · ${deck.labels.sortingCapacity}: ${avgCapacity} ${deck.labels.sortingCapacityUnit}`);
-        if (!buckets.length || !buckets.some(row => row.fgPcs + row.ngPcs + row.pendingPcs > 0)) { emptyNote(slide, deck.labels.noData); return; }
-        barChart(slide, deck.pptx, {
-            labels: buckets.map(row => row.label),
-            series: [{ name: deck.labels.sortingTotalLegend, values: buckets.map(row => row.fgPcs + row.ngPcs + row.pendingPcs) }]
-        }, { x: 0.5, y: 1.4, w: 12.3, h: 5.15 }, { colors: [COLORS.primary], showValue: buckets.length <= 31 });
-        footNote(slide, deck.labels.sortingNote);
-    }
-
-    // คุณภาพ: การ์ด % NG ตามน้ำหนัก + กราฟแท่งแนวนอนอาการ NG + ตารางสัดส่วน
-    function addQualitySlide(deck, data, model) {
-        const slide = bodySlide(deck, model ? `${deck.labels.quality} · ${model}` : deck.labels.quality,
-            `${deck.labels.period}: ${deck.period} · ${deck.labels.defectCount}`);
-        const rates = getWeightedRates(model ? getModelProductionData(data, model) : data);
-        const modelDefects = model && data.productData && data.productData[model] && data.productData[model].ngBreakdownPcs;
-        const names = model ? Object.keys(modelDefects || {}) : (data.ngLabels || []);
-        const values = model ? names.map(name => modelDefects[name]) : (data.ngValuesPcs || data.ngValues || []);
-        const rows = names.map((name, i) => ({ label: String(name), value: number(values[i]) }))
-            .filter(row => row.value > 0)
-            .sort((a, b) => b.value - a.value);
-        const top = rows.slice(0, 9);
-        if (rows.length > 9) top.push({ label: deck.language === 'th' ? 'อาการอื่น ๆ' : 'Other defects', value: rows.slice(9).reduce((sum, row) => sum + row.value, 0) });
-        const sum = top.reduce((a, row) => a + row.value, 0);
-
-        addCards(slide, deck.pptx, [
-            { label: deck.labels.weightedNg, value: formatPercent(rates.ngRate, deck.language), color: COLORS.bad, sub: `${deck.labels.ngWeight}: ${formatNumber(rates.ngKg, deck.language, 2)} ${deck.labels.kg}` },
-            { label: deck.labels.ng, value: `${formatNumber(sum, deck.language)} ${deck.labels.pieces}`, color: COLORS.bad }
-        ], 1.45, 4);
-        if (!top.length) { emptyNote(slide, deck.labels.noData, 3.9); return; }
-        barChart(slide, deck.pptx, {
-            labels: top.map(row => row.label),
-            series: [{ name: deck.labels.defectCount, values: top.map(row => row.value) }]
-        }, { x: 0.5, y: 3.05, w: 6.6, h: 3.85 }, { horizontal: true, showValue: true, colors: [COLORS.bad], extra: { catAxisOrientation: 'maxMin', catAxisLabelFontSize: 9 } });
         addTable(slide, {
-            headers: [deck.labels.defect, deck.labels.pieces, deck.labels.share],
-            rows: top.map(row => [row.label, formatNumber(row.value, deck.language), formatPercent(sum > 0 ? row.value / sum * 100 : 0, deck.language)]),
-            numeric: [false, true, true]
-        }, 7.3, 3.1, 5.5, { fontSize: 9.5, rowH: 0.3, colW: [3.1, 1.2, 1.2] });
+            headers: [L.defect, L.pieces, L.share, L.cum],
+            rows: rows.map(r => [r.label, formatNumber(r.value, deck.language), pct(deck, r.share), pct(deck, r.cum)]),
+            numeric: [false, true, true, true],
+            cellOpts: (ri, ci) => rows[ri].cum <= 80.0001 || ri === 0 ? (ci === 0 ? { bold: true } : null) : { color: COLORS.muted }
+        }, 8.3, 1.5, 4.5, { fontSize: 10, rowH: 0.38, colW: [2.0, 0.9, 0.8, 0.8] });
     }
 
-    // เครื่องจักร NG สูง: กราฟแท่ง + ตาราง (ชิ้น / กก.)
-    function addMachineSlide(deck, data, model) {
-        const slide = bodySlide(deck, model ? `${deck.labels.machines} · ${model}` : deck.labels.machines,
-            `${deck.labels.period}: ${deck.period} · ${deck.labels.machineNg}`);
-        const rows = Object.entries(data.machineData || {}).map(([name, item]) => ({
-            name: name,
-            ng: model ? number(item.byModel && item.byModel[model] && item.byModel[model].ngPcs)
-                : (item.ngTotalPcs !== undefined ? number(item.ngTotalPcs) : number(item.ngTotal)),
-            ngKg: model ? number(item.byModel && item.byModel[model] && item.byModel[model].ngKg) : number(item.ngTotalKg)
-        })).filter(row => row.ng > 0).sort((a, b) => b.ng - a.ng).slice(0, 10);
-        if (!rows.length) { emptyNote(slide, deck.labels.noData); return; }
+    function addMachineSlide(deck, data, f) {
+        const L = deck.labels;
+        const rows = f.machines.slice(0, 10);
+        const slide = bodySlide(deck, rows.length ? fmt(L.machinesMsg, { name: rows[0].name, share: pct(deck, rows[0].ngPcs / f.machineNgTotal * 100) }) : L.machinesTitle,
+            `${L.machinesTitle} · ${L.period}: ${deck.period} · ${L.machinesSub}`);
+        if (!rows.length) { emptyNote(slide, L.noData); return; }
+        barChart(slide, deck.pptx, { labels: rows.map(r => r.name), series: [{ name: L.ngPcs, values: rows.map(r => r.ngPcs) }] },
+            { x: 0.5, y: 1.45, w: 6.6, h: 5.1 }, { horizontal: true, showValue: true, colors: [COLORS.bad], extra: { catAxisOrientation: 'maxMin', catAxisLabelFontSize: 11 } });
+        addTable(slide, {
+            headers: [L.machine, L.ngPcs, L.ngRateLegend, L.ngShare],
+            rows: rows.map(r => [r.name, formatNumber(r.ngPcs, deck.language), pct(deck, r.ngRate), pct(deck, r.ngPcs / f.machineNgTotal * 100)]),
+            numeric: [false, true, true, true],
+            cellOpts: (ri, ci) => ci === 2 ? { bold: true, color: rateColor(deck, rows[ri].ngRate) } : null
+        }, 7.3, 1.5, 5.5, { fontSize: 11, rowH: 0.4, colW: [1.5, 1.3, 1.2, 1.5] });
+    }
+
+    function addSortingSlide(deck, data) {
+        const L = deck.labels;
+        const buckets = getSortingBuckets(data, 'month', deck.language).filter(b => b.fgPcs + b.ngPcs + b.pendingPcs > 0).slice(-12);
+        const fg = sumBy(buckets, 'fgPcs'), ng = sumBy(buckets, 'ngPcs'), pending = buckets.length ? buckets[buckets.length - 1].pendingPcs : 0;
+        const pendingTotal = sumBy(buckets, 'pendingPcs');
+        const activeDays = sumBy(buckets, 'activeDays');
+        const capacity = activeDays > 0 ? formatNumber((fg + ng) / activeDays, deck.language) : 'N/A';
+        const title = fg + ng > 0 ? fmt(L.sortingMsg, { good: pct(deck, fg / (fg + ng) * 100), pending: formatNumber(pendingTotal || pending, deck.language) }) : L.sortingTitle;
+        const slide = bodySlide(deck, title, `${L.sortingTitle} · ${L.sortingCapacity}: ${capacity} ${L.sortingCapacityUnit} · ${L.sortingScope}`);
+        if (!buckets.length) { emptyNote(slide, L.noData); return; }
         barChart(slide, deck.pptx, {
-            labels: rows.map(row => row.name),
-            series: [{ name: deck.labels.machineNg, values: rows.map(row => row.ng) }]
-        }, { x: 0.5, y: 1.4, w: 6.6, h: 5.45 }, { horizontal: true, showValue: true, colors: [COLORS.warn], extra: { catAxisOrientation: 'maxMin' } });
-        addTable(slide, {
-            headers: [deck.labels.machine, `NG (${deck.labels.pieces})`, `NG (${deck.labels.kg})`],
-            rows: rows.map(row => [row.name, formatNumber(row.ng, deck.language), formatNumber(row.ngKg, deck.language, 2)]),
-            numeric: [false, true, true]
-        }, 7.3, 1.5, 5.5, { fontSize: 10.5, rowH: 0.32 });
+            labels: buckets.map(b => b.label),
+            series: [
+                { name: L.sortFg, values: buckets.map(b => b.fgPcs) },
+                { name: L.sortNg, values: buckets.map(b => b.ngPcs) },
+                { name: L.sortPending, values: buckets.map(b => b.pendingPcs) }
+            ]
+        }, { x: 0.5, y: 1.45, w: 12.3, h: 5.2 }, { colors: [COLORS.good, COLORS.bad, COLORS.faint], extra: { barGrouping: 'stacked', barGapWidthPct: 50 } });
     }
 
-    function addJobOrderSlide(deck, data, model) {
-        const slide = bodySlide(deck, model ? `${deck.labels.jobs} · ${model}` : deck.labels.jobs, deck.labels.cumulativeNote);
-        const jobs = (data.jobOrders || []).filter(job => job && job.status !== 'Cancelled' && (!model || String(job.product || '').trim() === model)).slice();
-        if (!jobs.length) { emptyNote(slide, deck.labels.noData); return; }
-        const rows = jobs.map(job => {
-            const qty = typeof window.getJobOrderQty === 'function'
-                ? window.getJobOrderQty(job)
-                : { accounted: number(job.accountedPcs), complete: !!job.qtyComplete };
-            const target = number(job.targetQty);
-            const accounted = number(qty.accounted);
-            return {
-                job: String(job.jobOrder || '—'),
-                product: String(job.product || '—'),
-                target: target,
-                accounted: accounted,
-                progress: target > 0 ? Math.min(100, (accounted / target) * 100) : 0,
-                status: String(job.status || '—')
-            };
-        }).sort((a, b) => a.progress - b.progress).slice(0, 14);
+    function getJobRows(data) {
+        return (data.jobOrders || []).filter(job => job && job.status !== 'Cancelled').map(job => {
+            const qty = typeof window.getJobOrderQty === 'function' ? window.getJobOrderQty(job) : { accounted: number(job.accountedPcs) };
+            const target = number(job.targetQty), accounted = number(qty.accounted);
+            return { job: String(job.jobOrder || '—'), product: String(job.product || '—'), target, accounted,
+                     progress: target > 0 ? Math.min(100, accounted / target * 100) : 0, status: String(job.status || '—') };
+        });
+    }
+
+    function addJobOrderSlide(deck, data) {
+        const L = deck.labels;
+        const all = getJobRows(data);
+        const open = all.filter(r => r.progress < 100).sort((a, b) => a.progress - b.progress);
+        const slide = bodySlide(deck, all.length ? (open.length ? fmt(L.jobsMsg, { open: open.length, total: all.length }) : fmt(L.jobsAllDone, { total: all.length })) : L.jobsTitle,
+            `${L.jobsTitle} · ${L.jobsSub}`);
+        if (!all.length) { emptyNote(slide, L.noData); return; }
+        const rows = (open.length ? open : all).slice(0, 12);
         addTable(slide, {
-            headers: [deck.labels.job, deck.labels.product, deck.labels.jobTarget, deck.labels.accounted, deck.labels.progress, deck.labels.status],
-            rows: rows.map(row => [row.job, row.product, formatNumber(row.target, deck.language), formatNumber(row.accounted, deck.language), formatPercent(row.progress, deck.language), row.status]),
+            headers: [L.job, L.product, L.jobTarget, L.accounted, L.progress, L.status],
+            rows: rows.map(r => [r.job, r.product, formatNumber(r.target, deck.language), formatNumber(r.accounted, deck.language), pct(deck, r.progress), r.status]),
             numeric: [false, false, true, true, true, false],
-            cellOpts: (ri, ci) => ci === 4 ? { bold: true, color: rows[ri].progress >= 100 ? COLORS.good : COLORS.primary } : null
-        }, 0.5, 1.5, 12.3, { fontSize: 11, rowH: 0.34, colW: [2.2, 3.6, 1.6, 1.7, 1.5, 1.7] });
+            cellOpts: (ri, ci) => ci === 4 ? { bold: true, color: rows[ri].progress >= 100 ? COLORS.good : rows[ri].progress < 50 ? COLORS.bad : COLORS.warn } : null
+        }, 0.5, 1.5, 12.3, { fontSize: 12, rowH: 0.4, colW: [2.2, 3.6, 1.6, 1.7, 1.5, 1.7] });
     }
 
-    function addAppendixSlide(deck, data) {
-        const slide = bodySlide(deck, deck.labels.appendix, `${deck.labels.period}: ${deck.period} · ${deck.filters}`);
-        const rates = getWeightedRates(data);
+    function addIssuesSlide(deck, data, f) {
+        const L = deck.labels;
+        const issues = [];
+        f.defects.slice(0, 3).forEach(d => issues.push(fmt(L.issueDefect, { name: d.label, share: pct(deck, d.value / f.defectTotal * 100), pcs: formatNumber(d.value, deck.language) })));
+        f.machines.slice(0, 2).forEach(m => issues.push(fmt(L.issueMachine, { name: m.name, pcs: formatNumber(m.ngPcs, deck.language), rate: pct(deck, m.ngRate) })));
+        f.models.filter(m => isOver(deck, m.ngRate)).sort((a, b) => b.ngRate - a.ngRate).slice(0, 2)
+            .forEach(m => issues.push(fmt(L.issueModel, { name: m.name, rate: pct(deck, m.ngRate), t: deck.target })));
+        const slide = bodySlide(deck, L.issuesTitle, L.issuesSub);
+        const rows = issues.concat(['', '']).slice(0, 9).map((text, i) => [i + 1, text, '', '', '']);
         addTable(slide, {
-            headers: ['#', deck.labels.definition],
-            rows: [deck.labels.formula, deck.labels.yieldFormula, deck.labels.periodMethod, deck.labels.dayBoundary, deck.labels.missingWeight]
+            headers: ['#', L.issueCol, L.actionCol, L.ownerCol, L.dueCol],
+            rows: rows, numeric: [true, false, false, false, false]
+        }, 0.5, 1.5, 12.3, { fontSize: 12, rowH: 0.52, colW: [0.5, 4.6, 4.2, 1.7, 1.3] });
+    }
+
+    function addAppendixSlide(deck) {
+        const L = deck.labels;
+        const slide = bodySlide(deck, L.appendix, `${L.period}: ${deck.period} · ${deck.filters}`);
+        addTable(slide, {
+            headers: ['#', L.definition],
+            rows: [L.formula, L.yieldFormula, fmt(L.targetDef, { t: deck.target }), L.periodMethod, L.dayBoundary, L.missingWeight]
                 .map((item, i) => [i + 1, item]),
             numeric: [true, false]
-        }, 0.5, 1.5, 12.3, { fontSize: 12, rowH: 0.5, colW: [0.6, 11.7] });
-        addCards(slide, deck.pptx, [
-            { label: deck.labels.weightedNg, value: formatPercent(rates.ngRate, deck.language), color: rates.ngRate === null ? COLORS.muted : COLORS.bad },
-            { label: deck.labels.weightedYield, value: formatPercent(rates.yieldRate, deck.language), color: COLORS.good }
-        ], 4.75, 4);
+        }, 0.5, 1.5, 12.3, { fontSize: 13, rowH: 0.55, colW: [0.6, 11.7] });
+    }
+
+    // ภาคผนวก (เลือกได้): รุ่นละ 1 สไลด์ — การ์ดสั้น + แนวโน้มรายเดือน + อาการหลักของรุ่น
+    function addModelDetailSlide(deck, data, model) {
+        const L = deck.labels;
+        const pd = getModelProductionData(data, model);
+        const rates = getWeightedRates(pd);
+        const slide = bodySlide(deck, fmt(L.modelDetail, { name: model }), `${L.period}: ${deck.period} · ${fmt(L.targetIs, { t: deck.target })}`);
+        [[L.totalOutput, `${formatNumber(pd.totalFg + pd.totalNgPcs, deck.language)} ${L.pieces}`, COLORS.primary],
+         [L.ngRate, pct(deck, rates.ngRate), rateColor(deck, rates.ngRate)],
+         [L.ngPcs, `${formatNumber(pd.totalNgPcs, deck.language)} ${L.pieces}`, COLORS.bad]].forEach(([label, value, color], i) => {
+            const x = 0.5 + i * 2.85;
+            addText(slide, value, { x: x, y: 1.35, w: 2.75, h: 0.5, fontSize: 22, bold: true, color: color, fit: 'shrink' });
+            addText(slide, label, { x: x, y: 1.85, w: 2.75, h: 0.3, fontSize: 11, color: COLORS.muted, fit: 'shrink' });
+        });
+        const buckets = getTrendBuckets(data, 'month', deck.language, model).filter(b => b.fg + b.ng > 0).slice(-12);
+        if (buckets.length) addTrendChart(slide, deck, buckets, { x: 0.5, y: 2.3, w: 8.5, h: 4.3 });
+        else emptyNote(slide, L.noData, 4);
+        const bd = data.productData && data.productData[model] && data.productData[model].ngBreakdownPcs || {};
+        const defects = Object.entries(bd).map(([label, v]) => ({ label: defectName(deck, label), value: number(v) })).filter(r => r.value > 0).sort((a, b) => b.value - a.value);
+        const total = sumBy(defects, 'value');
+        addTable(slide, {
+            caption: L.topDefects,
+            headers: [L.defect, L.pieces, L.share],
+            rows: defects.slice(0, 6).map(r => [r.label, formatNumber(r.value, deck.language), pct(deck, r.value / total * 100)]),
+            numeric: [false, true, true], empty: L.noData
+        }, 9.25, 2.35, 3.55, { fontSize: 10, rowH: 0.36, colW: [1.85, 0.9, 0.8] });
     }
 
 
@@ -710,6 +962,11 @@
     }
 
     function formatGroupedPeriodLabel(key, period, language, fallback) {
+        if (language === 'zh') {
+            const m = String(key).match(/^(\d{4})-(\d{2})$/), q = String(key).match(/^(\d{4})-Q([1-4])$/);
+            if (period === 'month' && m) return `${m[1].slice(2)}年${Number(m[2])}月`;
+            if (period === 'quarter' && q) return `${q[1]} Q${q[2]}`;
+        }
         if (period === 'month' && language === 'en') {
             const match = String(key).match(/^(\d{4})-(\d{2})$/);
             if (match) return new Date(Number(match[1]), Number(match[2]) - 1, 1).toLocaleString('en-US', { month: 'short', year: '2-digit' });
@@ -838,20 +1095,20 @@
         button.textContent = 'กำลังสร้างไฟล์...';
         try {
             const PptxGenJS = await loadPptxGenJs();
-            const language = document.getElementById('pptx-language').value === 'en' ? 'en' : 'th';
+            const langValue = document.getElementById('pptx-language').value;
+            const language = TEXT[langValue] ? langValue : 'th';
             const labels = TEXT[language];
             const audience = document.getElementById('pptx-audience').value === 'customer' ? 'customer' : 'executive';
             const meta = getMeta(data);
+            FONT = language === 'zh' ? 'Microsoft YaHei' : 'Tahoma';
             const pptx = new PptxGenJS();
             pptx.layout = 'LAYOUT_WIDE';
             pptx.author = 'CWM Production System';
             pptx.company = 'CWM';
             pptx.subject = `${labels.report} · ${getPeriodLabel(meta)}`;
             pptx.title = `${labels.report} - ${audience}`;
-            pptx.lang = language === 'th' ? 'th-TH' : 'en-US';
-            pptx.theme = {
-                headFontFace: 'Tahoma', bodyFontFace: 'Tahoma', lang: pptx.lang
-            };
+            pptx.lang = { th: 'th-TH', en: 'en-US', zh: 'zh-CN' }[language];
+            pptx.theme = { headFontFace: FONT, bodyFontFace: FONT, lang: pptx.lang };
 
             const now = new Date();
             const deck = {
@@ -859,54 +1116,36 @@
                 language: language,
                 labels: labels,
                 audience: audience,
+                internal: audience !== 'customer',
+                target: getNgTarget(),
                 period: getPeriodLabel(meta),
                 filters: getFiltersLabel(meta, labels),
-                generatedAt: now.toLocaleString(language === 'th' ? 'th-TH' : 'en-GB'),
+                generatedAt: now.toLocaleString({ th: 'th-TH', en: 'en-GB', zh: 'zh-CN' }[language]),
                 page: 0
             };
+            try { localStorage.setItem(TARGET_KEY, String(deck.target)); } catch (e) {}
             defineMaster(pptx, `${labels.pageSource} · ${deck.period} · ${(audience === 'customer' ? labels.customer : labels.executive).toUpperCase()}`);
 
+            // เรื่องเดียวจบใน ~8-10 สไลด์: สรุป → แนวโน้ม → รายรุ่น → อาการ → เครื่อง → Sorting → Job Order → ประเด็น → ภาคผนวก
+            const facts = analyze(deck, data);
             addCover(deck);
-            addSummarySlide(deck, data);
-            getModelNames(data, 'summary').forEach(model => {
-                addSummarySlide(deck, getModelProductionData(data, model), model);
-            });
-            if (isSectionSelected('production')) {
-                addProductionSlide(deck, data, 'month');
-                addProductionSlide(deck, data, 'quarter');
-                getModelNames(data, 'production').forEach(model => {
-                    addProductionSlide(deck, data, 'month', model);
-                    addProductionSlide(deck, data, 'quarter', model);
-                });
-            }
-            if (isSectionSelected('sorting')) {
-                addSortingSlide(deck, data, 'month');
-                addSortingSlide(deck, data, 'quarter');
-                getModelNames(data, 'sorting').forEach(model => {
-                    addSortingSlide(deck, data, 'month', model);
-                    addSortingSlide(deck, data, 'quarter', model);
-                });
-            }
-            if (isSectionSelected('quality')) {
-                addQualitySlide(deck, data);
-                getModelNames(data, 'quality').forEach(model => addQualitySlide(deck, data, model));
-            }
-            if (audience === 'executive' && isSectionSelected('machines')) {
-                addMachineSlide(deck, data);
-                getModelNames(data, 'machines').forEach(model => addMachineSlide(deck, data, model));
-            }
-            if (audience === 'executive' && isSectionSelected('jobOrders')) {
-                addJobOrderSlide(deck, data);
-                getModelNames(data, 'jobOrders').forEach(model => addJobOrderSlide(deck, data, model));
-            }
-            if (isSectionSelected('appendix')) addAppendixSlide(deck, data);
+            addSummarySlide(deck, data, facts);
+            if (isSectionSelected('production')) addTrendSlide(deck, data, facts);
+            if (isSectionSelected('models')) addModelsSlide(deck, data, facts);
+            if (isSectionSelected('quality')) addParetoSlide(deck, data, facts);
+            if (deck.internal && isSectionSelected('machines')) addMachineSlide(deck, data, facts);
+            if (isSectionSelected('sorting')) addSortingSlide(deck, data);
+            if (deck.internal && isSectionSelected('jobOrders')) addJobOrderSlide(deck, data);
+            if (deck.internal && isSectionSelected('issues')) addIssuesSlide(deck, data, facts);
+            if (isSectionSelected('appendix')) addAppendixSlide(deck);
+            if (isSectionSelected('modelDetail')) facts.models.forEach(m => addModelDetailSlide(deck, data, m.name));
             addClosing(deck);
 
             const filePeriod = `${meta.dataStart || meta.start || 'report'}_${meta.dataEnd || meta.end || ''}`.replace(/[^0-9A-Za-z_-]+/g, '_').replace(/^_+|_+$/g, '');
             const fileName = `CWM_${audience === 'customer' ? 'Customer' : 'Executive'}_${filePeriod || now.toISOString().slice(0, 10)}.pptx`;
             await pptx.writeFile({ fileName: fileName });
             window.closePptxExportModal();
-            alert(language === 'th' ? `สร้างไฟล์ ${fileName} เรียบร้อยแล้ว` : `Created ${fileName}`);
+            alert(`สร้างไฟล์ ${fileName} เรียบร้อยแล้ว`); // แปลตามภาษาหน้าเว็บโดย i18n
         } catch (error) {
             console.error('PowerPoint export failed:', error);
             const detail = error && error.message ? error.message : String(error || 'Unknown error');
