@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
 
     <!-- 🌐 เปลี่ยนภาษา ไทย / English / 中文 -->
-    <script src="js/i18n-dict.js?v=1.1"></script>
+    <script src="js/i18n-dict.js?v=1.2"></script>
     <script src="js/i18n.js?v=1.1"></script>
     
     <!-- เพิ่มไลบรารีเวลา Flatpickr -->
@@ -960,7 +960,16 @@
                         <select id="pptx-language" class="w-full p-2.5 border border-gray-300 rounded-lg bg-white">
                             <option value="th">ไทย</option>
                             <option value="en">English</option>
+                            <option value="zh">中文</option>
                         </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="pptx-ng-target" class="block text-sm font-bold text-gray-700 mb-1">เป้า NG % (ใช้ตัดสินผ่าน/เกินเป้าในสไลด์)</label>
+                        <div class="flex items-center gap-2">
+                            <span class="text-gray-500 text-sm">≤</span>
+                            <input type="number" id="pptx-ng-target" min="0" max="100" step="0.1" value="0.5" class="w-28 p-2.5 border border-gray-300 rounded-lg">
+                            <span class="text-gray-500 text-sm">%</span>
+                        </div>
                     </div>
                 </div>
 
@@ -972,31 +981,43 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <label class="flex items-start gap-2 rounded-lg border p-3 bg-gray-50">
                             <input type="checkbox" checked disabled class="mt-1 accent-indigo-600">
-                            <span><b class="block text-sm">ภาพรวม KPI</b><small class="text-gray-500">ยอดผลิต, NG, ผลเทียบเป้า และอัตราคุณภาพ</small></span>
+                            <span><b class="block text-sm">สรุปผู้บริหาร</b><small class="text-gray-500">KPI เทียบเป้าและเดือนก่อน + ประเด็นสำคัญที่ระบบสรุปให้</small></span>
                         </label>
                         <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer">
                             <input type="checkbox" data-pptx-section="production" checked class="mt-1 accent-indigo-600">
-                            <span><b class="block text-sm">แนวโน้มรายเดือนและรายไตรมาส</b><small class="text-gray-500">ยอด FG/NG พร้อมเส้น % NG บนแกนขวา แยกตามรุ่น</small></span>
+                            <span><b class="block text-sm">แนวโน้มรายเดือน</b><small class="text-gray-500">กราฟ FG/NG + เส้น NG % และเป้า พร้อมสรุปรายไตรมาส</small></span>
                         </label>
                         <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer">
-                            <input type="checkbox" data-pptx-section="sorting" checked class="mt-1 accent-indigo-600">
-                            <span><b class="block text-sm">ผลคัดแยกจากระบบ Sorting</b><small class="text-gray-500">FG/NG หลังคัด และงานรอคัด แยกรายเดือน/ไตรมาสและรุ่น</small></span>
+                            <input type="checkbox" data-pptx-section="models" checked class="mt-1 accent-indigo-600">
+                            <span><b class="block text-sm">เทียบรายรุ่น</b><small class="text-gray-500">NG % ของทุกรุ่นในสไลด์เดียว เทียบเป้า</small></span>
                         </label>
                         <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer">
                             <input type="checkbox" data-pptx-section="quality" checked class="mt-1 accent-indigo-600">
-                            <span><b class="block text-sm">คุณภาพและ Pareto</b><small class="text-gray-500">อาการ NG หลักในช่วงที่เลือก</small></span>
+                            <span><b class="block text-sm">Pareto อาการ NG</b><small class="text-gray-500">อาการหลักเรียงจากมากไปน้อย + % สะสม</small></span>
                         </label>
                         <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer" data-pptx-internal-option>
                             <input type="checkbox" data-pptx-section="machines" checked class="mt-1 accent-indigo-600">
-                            <span><b class="block text-sm">เครื่องที่มี NG สูง</b><small class="text-gray-500">รายละเอียดภายในองค์กร</small></span>
+                            <span><b class="block text-sm">เครื่องที่มี NG สูง</b><small class="text-gray-500">10 อันดับ พร้อม NG % (ภายในองค์กร)</small></span>
+                        </label>
+                        <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer">
+                            <input type="checkbox" data-pptx-section="sorting" checked class="mt-1 accent-indigo-600">
+                            <span><b class="block text-sm">ผลคัดแยก (Sorting)</b><small class="text-gray-500">FG / NG หลังคัด และงานรอคัด รายเดือน</small></span>
                         </label>
                         <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer" data-pptx-internal-option>
                             <input type="checkbox" data-pptx-section="jobOrders" checked class="mt-1 accent-indigo-600">
-                            <span><b class="block text-sm">แผนผลิตและ Job Order</b><small class="text-gray-500">สถานะสะสมของใบงาน</small></span>
+                            <span><b class="block text-sm">สถานะ Job Order</b><small class="text-gray-500">ใบงานที่ยังไม่ครบเป้า (ภายในองค์กร)</small></span>
+                        </label>
+                        <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer" data-pptx-internal-option>
+                            <input type="checkbox" data-pptx-section="issues" checked class="mt-1 accent-indigo-600">
+                            <span><b class="block text-sm">ประเด็นที่ต้องติดตาม</b><small class="text-gray-500">ตารางประเด็นจากข้อมูล + ช่องเติมแนวทางแก้ไข (ภายในองค์กร)</small></span>
                         </label>
                         <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer">
                             <input type="checkbox" data-pptx-section="appendix" checked class="mt-1 accent-indigo-600">
                             <span><b class="block text-sm">ภาคผนวกและนิยาม KPI</b><small class="text-gray-500">สูตรและเงื่อนไขที่ใช้กับข้อมูล</small></span>
+                        </label>
+                        <label class="flex items-start gap-2 rounded-lg border p-3 hover:bg-gray-50 cursor-pointer">
+                            <input type="checkbox" data-pptx-section="modelDetail" data-default="0" class="mt-1 accent-indigo-600">
+                            <span><b class="block text-sm">เจาะรายรุ่น (ภาคผนวก)</b><small class="text-gray-500">รุ่นละ 1 สไลด์: KPI + แนวโน้ม + อาการหลัก</small></span>
                         </label>
                     </div>
                 </div>
@@ -2188,7 +2209,7 @@
     <script src="js/report/auto-report.js?v=4.7"></script>
     <script src="js/report/export.js?v=4.1"></script>
     <script src="js/report/dashboard.js?v=4.3"></script>
-    <script src="js/report/pptx-export.js?v=2.2"></script>
+    <script src="js/report/pptx-export.js?v=3.0"></script>
     <script src="js/charts/helpers.js?v=4.4"></script>
     <script src="js/charts/draw-tool.js?v=4.0"></script>
     <script src="js/charts/models.js?v=4.3"></script>
