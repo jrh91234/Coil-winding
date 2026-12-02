@@ -303,11 +303,11 @@
         return count;
     }
 
-    const TARGET_KEY = 'CWM_PPTX_NG_TARGET';
+    const DEFAULT_NG_TARGET = 0.5; // เป้า NG % เริ่มต้นทุกครั้งที่เปิดหน้าต่าง (แก้ได้เฉพาะไฟล์นั้น)
     function getNgTarget() {
         const input = document.getElementById('pptx-ng-target');
         const value = parseFloat(input ? input.value : '');
-        return Number.isFinite(value) && value >= 0 ? value : 0.5;
+        return Number.isFinite(value) && value >= 0 ? value : DEFAULT_NG_TARGET;
     }
 
     function updateSlideCount() {
@@ -373,12 +373,7 @@
             input.disabled = false;
         });
         const targetInput = document.getElementById('pptx-ng-target');
-        if (targetInput) {
-            let saved = null;
-            try { saved = localStorage.getItem(TARGET_KEY); } catch (e) {}
-            targetInput.value = saved !== null && saved !== '' ? saved : '0.5';
-            targetInput.onchange = function () { try { localStorage.setItem(TARGET_KEY, targetInput.value); } catch (e) {} };
-        }
+        if (targetInput) targetInput.value = String(DEFAULT_NG_TARGET);
         modal.querySelectorAll('[data-pptx-internal-option]').forEach(option => {
             option.classList.remove('opacity-50', 'cursor-not-allowed');
         });
@@ -1132,7 +1127,6 @@
                 generatedAt: now.toLocaleString({ th: 'th-TH', en: 'en-GB', zh: 'zh-CN' }[language]),
                 page: 0
             };
-            try { localStorage.setItem(TARGET_KEY, String(deck.target)); } catch (e) {}
             defineMaster(pptx, `${labels.pageSource} · ${deck.period} · ${(audience === 'customer' ? labels.customer : labels.executive).toUpperCase()}`);
 
             // เรื่องเดียวจบใน ~8-10 สไลด์: สรุป → แนวโน้ม → รายรุ่น → อาการ → เครื่อง → Sorting → Job Order → ประเด็น → ภาคผนวก
