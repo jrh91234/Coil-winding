@@ -3,7 +3,8 @@
     // ชุดสีเดียวกับ PowerPoint ของระบบ H1 Lug&Screw
     const COLORS = {
         ink: '0F172A', muted: '64748B', faint: '94A3B8', line: 'E2E8F0', soft: 'F8FAFC', head: '1E293B',
-        primary: '1A73E8', good: '1E8E3E', bad: 'D93025', warn: 'E37400', white: 'FFFFFF'
+        primary: '1A73E8', good: '1E8E3E', bad: 'D93025', warn: 'E37400', white: 'FFFFFF',
+        setup: 'FB923C', setupText: 'C2410C' // ส้ม = เสียตอน Setup (สีเดียวกับกราฟ Dashboard)
     };
     // ข้อความในสไลด์ — {ชื่อ} ในข้อความ = ค่าที่เติมตอนสร้าง (ดู fmt)
     const TEXT = {
@@ -41,7 +42,7 @@
             // Pareto
             paretoTitle: 'Pareto อาการ NG', paretoMsg: '{n} อาการแรกคิดเป็น {cum} ของ NG — อาการหลัก: {name}',
             paretoSub: 'เรียงอาการจากมากไปน้อย (ชิ้น) · เส้น = % สะสม', cumLegend: '% สะสม', defect: 'อาการ',
-            share: '% ของ NG', cum: '% สะสม', otherDefects: 'อาการอื่น ๆ',
+            share: '% ของ NG', cum: '% สะสม', ngProduction: 'NG ระหว่างผลิต', ngSetup: 'NG ตอน Setup', setupCol: 'Setup', setupNote: 'แท่งส้ม = ส่วนที่เสียตอน Setup ของอาการเดียวกัน ("Setup - อาการ") รวมอยู่ในยอดของอาการนั้นแล้ว เหมือนกราฟ Pareto บน Dashboard', otherDefects: 'อาการอื่น ๆ',
             // เครื่องจักร
             machinesTitle: 'เครื่องจักรที่มี NG สูง', machinesMsg: 'เครื่อง {name} มี NG สูงสุด ({share} ของ NG ทั้งหมด)',
             machinesSub: '10 อันดับตามจำนวน NG · NG % ตามน้ำหนักของแต่ละเครื่อง', machine: 'เครื่อง', ngShare: '% ของ NG ทั้งหมด',
@@ -98,7 +99,7 @@
             vsTarget: 'vs target', trendCol: 'Latest month',
             paretoTitle: 'NG defect Pareto', paretoMsg: 'Top {n} defects make up {cum} of NG — top: {name}',
             paretoSub: 'Defects sorted by pieces · line = cumulative %', cumLegend: 'Cumulative %', defect: 'Defect',
-            share: '% of NG', cum: 'Cum. %', otherDefects: 'Other defects',
+            share: '% of NG', cum: 'Cum. %', ngProduction: 'NG in production', ngSetup: 'NG at setup', setupCol: 'Setup', setupNote: 'Orange = the Setup part of the same defect ("Setup - defect"), already included in the defect total, as on the Dashboard Pareto', otherDefects: 'Other defects',
             machinesTitle: 'Machines with highest NG', machinesMsg: 'Machine {name} has the most NG ({share} of all NG)',
             machinesSub: 'Top 10 by NG pieces · weight-based NG % per machine', machine: 'Machine', ngShare: '% of all NG',
             sortingTitle: 'Monthly sorting results', sortingMsg: 'Sorted FG = {good} of sorted work · {pending} pcs waiting to sort',
@@ -150,7 +151,7 @@
             vsTarget: '对比目标', trendCol: '最近月份',
             paretoTitle: 'NG 不良柏拉图', paretoMsg: '前 {n} 项不良占 NG 的 {cum} — 主要：{name}',
             paretoSub: '按件数从多到少排序 · 线 = 累计 %', cumLegend: '累计 %', defect: '不良',
-            share: '占 NG %', cum: '累计 %', otherDefects: '其他不良',
+            share: '占 NG %', cum: '累计 %', ngProduction: '生产中 NG', ngSetup: '调机 NG', setupCol: '调机', setupNote: '橙色 = 同一不良在调机 (Setup) 时产生的部分 ("Setup - 不良")，已计入该不良合计，与仪表板柏拉图一致', otherDefects: '其他不良',
             machinesTitle: 'NG 较高的机台', machinesMsg: '机台 {name} 的 NG 最多 (占全部 NG 的 {share})',
             machinesSub: '按 NG 件数前 10 名 · 各机台按重量 NG %', machine: '机台', ngShare: '占全部 NG %',
             sortingTitle: '月度分选结果 (Sorting)', sortingMsg: '已分选中良品占 {good} · 待分选 {pending} 件',
@@ -611,14 +612,26 @@
         return name;
     }
 
+    // รวมอาการ "Setup - X" เข้ากับอาการ X แบบเดียวกับกราฟ Pareto บน Dashboard (separateSetupData)
+    //   value = รวม (ผลิต + Setup) · setup = ส่วนที่เสียตอน Setup
+    function mergeDefects(deck, map) {
+        const sep = typeof window.separateSetupData === 'function' ? window.separateSetupData(map) : null;
+        const rows = sep
+            ? sep.labels.map((label, i) => ({ raw: label, value: number(sep.total[i]), setup: number(sep.setup[i]) }))
+            : Object.entries(map || {}).map(([label, v]) => ({ raw: label, value: number(v), setup: 0 }));
+        return rows.filter(r => r.value > 0).sort((a, b) => b.value - a.value)
+            .map(r => Object.assign(r, { label: defectName(deck, r.raw), short: defectName(deck, r.raw, true) }));
+    }
+
     function analyze(deck, data) {
         const lang = deck.language;
         const rates = getWeightedRates(data);
         const fg = number(data.totalFg), ng = getNgPcs(data);
         const months = getTrendBuckets(data, 'month', lang).filter(b => b.fg + b.ng > 0);
         const vals = data.ngValuesPcs || data.ngValues || [];
-        const defects = (data.ngLabels || []).map((name, i) => ({ label: defectName(deck, name), short: defectName(deck, name, true), value: number(vals[i]) }))
-            .filter(r => r.value > 0).sort((a, b) => b.value - a.value);
+        const ngMap = {};
+        (data.ngLabels || []).forEach((name, i) => { ngMap[name] = (ngMap[name] || 0) + number(vals[i]); });
+        const defects = mergeDefects(deck, ngMap);
         const defectTotal = sumBy(defects, 'value');
         const models = getModelNames(data, 'summary').map(name => {
             const pd = getModelProductionData(data, name);
@@ -802,7 +815,8 @@
     function addParetoSlide(deck, data, f) {
         const L = deck.labels;
         const top = f.defects.slice(0, 8);
-        if (f.defects.length > 8) top.push({ label: L.otherDefects, short: L.otherDefects, value: sumBy(f.defects.slice(8), 'value') });
+        if (f.defects.length > 8) top.push({ label: L.otherDefects, short: L.otherDefects, value: sumBy(f.defects.slice(8), 'value'), setup: sumBy(f.defects.slice(8), 'setup') });
+        const hasSetup = top.some(r => r.setup > 0);
         let run = 0;
         const rows = top.map(r => { run += r.value; return Object.assign({ share: r.value / f.defectTotal * 100, cum: run / f.defectTotal * 100 }, r); });
         const n = Math.min(3, f.defects.length);
@@ -811,12 +825,16 @@
         if (!rows.length) { emptyNote(slide, L.noData); return; }
         const labels = rows.map(r => r.short.length > 22 ? r.short.slice(0, 21) + '…' : r.short);
         slide.addChart([
-            { type: deck.pptx.charts.BAR, data: [{ name: L.ngPcs, labels: labels, values: rows.map(r => r.value) }],
-              options: { chartColors: [COLORS.bad], barGapWidthPct: 40 } },
+            { type: deck.pptx.charts.BAR,
+              data: hasSetup ? [
+                  { name: L.ngProduction, labels: labels, values: rows.map(r => r.value - r.setup) },
+                  { name: L.ngSetup, labels: labels, values: rows.map(r => r.setup) }
+              ] : [{ name: L.ngPcs, labels: labels, values: rows.map(r => r.value) }],
+              options: { chartColors: hasSetup ? [COLORS.bad, COLORS.setup] : [COLORS.bad], barGrouping: hasSetup ? 'stacked' : 'clustered', barGapWidthPct: 40 } },
             { type: deck.pptx.charts.LINE, data: [{ name: L.cumLegend, labels: labels, values: rows.map(r => Math.round(r.cum * 10) / 10) }],
               options: { chartColors: [COLORS.primary], lineSize: 2.5, lineDataSymbol: 'circle', lineDataSymbolSize: 6, secondaryValAxis: true, secondaryCatAxis: true } }
         ], {
-            x: 0.5, y: 1.45, w: 7.6, h: 5.1, catAxisLabelFontFace: FONT, catAxisLabelFontSize: 9,
+            x: 0.5, y: 1.45, w: 7.0, h: 5.1, catAxisLabelFontFace: FONT, catAxisLabelFontSize: 9,
             valAxes: [
                 { valAxisLabelFormatCode: '#,##0', valAxisLabelFontFace: FONT, valAxisLabelFontSize: 10, valGridLine: { color: 'EEEEEE', size: 0.5 } },
                 { valAxisLabelFormatCode: '0"%"', valAxisMinVal: 0, valAxisMaxVal: 100, valAxisLabelFontFace: FONT, valAxisLabelFontSize: 10, valGridLine: { style: 'none' } }
@@ -825,11 +843,17 @@
             showLegend: true, legendPos: 't', legendFontFace: FONT, legendFontSize: 10
         });
         addTable(slide, {
-            headers: [L.defect, L.pieces, L.share, L.cum],
-            rows: rows.map(r => [r.label, formatNumber(r.value, deck.language), pct(deck, r.share), pct(deck, r.cum)]),
-            numeric: [false, true, true, true],
-            cellOpts: (ri, ci) => rows[ri].cum <= 80.0001 || ri === 0 ? (ci === 0 ? { bold: true } : null) : { color: COLORS.muted }
-        }, 8.3, 1.5, 4.5, { fontSize: 10, rowH: 0.38, colW: [2.0, 0.9, 0.8, 0.8] });
+            headers: hasSetup ? [L.defect, L.pieces, L.setupCol, L.share, L.cum] : [L.defect, L.pieces, L.share, L.cum],
+            rows: rows.map(r => [r.label, formatNumber(r.value, deck.language)]
+                .concat(hasSetup ? [r.setup > 0 ? formatNumber(r.setup, deck.language) : '—'] : [])
+                .concat([pct(deck, r.share), pct(deck, r.cum)])),
+            numeric: hasSetup ? [false, true, true, true, true] : [false, true, true, true],
+            cellOpts: (ri, ci) => {
+                if (hasSetup && ci === 2 && rows[ri].setup > 0) return { color: COLORS.setupText };
+                return rows[ri].cum <= 80.0001 || ri === 0 ? (ci === 0 ? { bold: true } : null) : { color: COLORS.muted };
+            }
+        }, 7.65, 1.5, 5.15, { fontSize: 10, rowH: 0.38, colW: hasSetup ? [1.75, 0.95, 0.85, 0.8, 0.8] : [2.35, 1.0, 0.9, 0.9] });
+        if (hasSetup) footNote(slide, L.setupNote);
     }
 
     function addMachineSlide(deck, data, f) {
@@ -936,7 +960,7 @@
         if (buckets.length) addTrendChart(slide, deck, buckets, { x: 0.5, y: 2.3, w: 8.5, h: 4.3 });
         else emptyNote(slide, L.noData, 4);
         const bd = data.productData && data.productData[model] && data.productData[model].ngBreakdownPcs || {};
-        const defects = Object.entries(bd).map(([label, v]) => ({ label: defectName(deck, label), value: number(v) })).filter(r => r.value > 0).sort((a, b) => b.value - a.value);
+        const defects = mergeDefects(deck, bd);
         const total = sumBy(defects, 'value');
         addTable(slide, {
             caption: L.topDefects,
