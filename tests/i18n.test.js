@@ -51,3 +51,11 @@ test('CSV export: translates cells, keeps BOM, quotes and separators', () => {
   assert.equal(en.csv(src), '﻿"Date","Shift","Remark"\r\n2026-12-01,Day,"Roll change, ""x"""\r\n2026-12-02,,Normal\r\n');
   assert.equal(env('th').i18n.csv(src), src);
 });
+
+test('tIn translates into a given language regardless of page language', () => {
+  const th = env('th').i18n;
+  assert.equal(th.t('งานขาเอียง'), 'งานขาเอียง');
+  assert.equal(th.tIn('งานขาเอียง', 'en'), 'Tilted leg');
+  assert.equal(th.tIn('งานขาเอียง', 'zh'), '引脚歪斜');
+  assert.equal(th.tIn('งานขาเอียง', 'th'), 'งานขาเอียง');
+});

@@ -57,12 +57,14 @@
         return out.replace(/[\u0001\u0002]/g, '');
     }
 
-    function tr(str) {
-        if (lang === 'th' || typeof str !== 'string' || !THAI.test(str)) return str;
-        const c = cache[lang];
+    // แปลเป็นภาษาที่ระบุ (ค่าเริ่มต้น = ภาษาหน้าเว็บ) — PowerPoint ใช้แปลตามภาษาของสไลด์
+    function tr(str, toLang) {
+        const target = toLang || lang;
+        if (target === 'th' || !cache[target] || typeof str !== 'string' || !THAI.test(str)) return str;
+        const c = cache[target];
         const hit = c.get(str);
         if (hit !== undefined) return hit;
-        const li = lang === 'en' ? 0 : 1;
+        const li = target === 'en' ? 0 : 1;
         const m = str.match(/^(\s*)([\s\S]*?)(\s*)$/);
         const core = m[2].replace(/\s+/g, ' ');
         const exact = dict()[core];
@@ -266,7 +268,8 @@
     window.i18n = {
         languages: LANGS,
         get lang() { return lang; },
-        t: tr,
+        t: (str) => tr(str),
+        tIn: (str, toLang) => tr(str, toLang),
         html: translateHtml,
         csv: translateCsv,
         setLang(next) {

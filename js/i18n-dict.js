@@ -7340,6 +7340,50 @@ window.I18N_DICT = {
 "ชุดลูกค้าไม่ใส่ชื่อเครื่อง, Job Order, ประเด็นภายใน หรือข้อมูลต้นทุน": [
 "Customer decks omit machine names, Job Orders, internal issues and cost data",
 "客户版不包含机台名称、工单、内部问题或成本数据"
+],
+"งานขาเอียง": [
+"Tilted leg",
+"引脚歪斜"
+],
+"ปอกไม่ตรงตำแหน่ง": [
+"Stripping off position",
+"剥线位置不正"
+],
+"งานเกี่ยวไม่ติด ( spindle miss grab)": [
+"Spindle miss grab",
+"钩线未钩住 (spindle miss grab)"
+],
+"ขดลวดอ้า/มีช่องว่างระหว่างขด (Loose/gaps)": [
+"Loose/gaps",
+"线圈松开/圈间有间隙 (Loose/gaps)"
+],
+"เป็นสนิมแดง (oxidize)": [
+"Oxidize",
+"生红锈 (oxidize)"
+],
+"งานใต้ Machine (coil drop inside MC)": [
+"Coil drop inside MC",
+"掉入机台下方 (coil drop inside MC)"
+],
+"งานไม่ปอก (not skin)": [
+"Not skin",
+"未剥皮 (not skin)"
+],
+"ขาผิดรูป (Leg Deform)": [
+"Leg deform",
+"引脚变形 (leg deform)"
+],
+"งานผิดรูป (deform)": [
+"Deform",
+"产品变形 (deform)"
+],
+"Roll change (Roll change)": [
+"Roll change",
+"换卷 (Roll change)"
+],
+"ขาสั้นไม่ได้มาตรฐานต่ำกว่า5.5 (short leg out min)": [
+"Short leg out min",
+"短脚低于 5.5 (short leg out min)"
 ]
 };
 window.I18N_GLOSSARY = {
@@ -7610,5 +7654,57 @@ window.I18N_GLOSSARY = {
 "เสร็จ": [
 "Done",
 "完成"
+],
+"ขาเอียง": [
+"tilted leg",
+"引脚歪斜"
+],
+"เอียง": [
+"tilted",
+"歪斜"
+],
+"ขดลวด": [
+"coil",
+"线圈"
+],
+"ลวด": [
+"wire",
+"线"
+],
+"ปอก": [
+"strip",
+"剥线"
+],
+"ฉนวน": [
+"insulation",
+"绝缘层"
+],
+"สนิม": [
+"rust",
+"锈"
+],
+"ผิดรูป": [
+"deformed",
+"变形"
+],
+"ถลอก": [
+"scratched",
+"刮伤"
+],
+"ขา": [
+"leg",
+"引脚"
+],
+"ไม่ได้มาตรฐาน": [
+"out of standard",
+"不达标"
+],
+"ไม่ติด": [
+"not caught",
+"未钩住"
+],
+"หลวม": [
+"loose",
+"松"
 ]
 };
