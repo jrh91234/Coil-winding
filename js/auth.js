@@ -146,7 +146,8 @@ function initAppAfterLogin() {
         if (e.key === 'Escape') {
             const maxCard = document.querySelector('.maximized-card');
             if (maxCard) {
-                const btn = maxCard.querySelector('button[title="ย่อหน้าจอ"]');
+                // หาจากปุ่มขยาย/ย่อ (ไม่ใช้ title เพราะถูกแปลเมื่อเปลี่ยนภาษา)
+                const btn = maxCard.querySelector('button[onclick*="toggleCardMaximize"]');
                 if (btn) window.toggleCardMaximize(btn);
             }
         }
