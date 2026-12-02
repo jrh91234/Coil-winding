@@ -44,3 +44,10 @@ test('exact, phrase and spacing translation', () => {
 test('short words are not replaced inside other Thai words', () => {
   assert.equal(env('en').i18n.t('บังคับซ่อนเด็ดขาด'), 'บังคับซ่อนเด็ดขาด');
 });
+
+test('CSV export: translates cells, keeps BOM, quotes and separators', () => {
+  const en = env('en').i18n;
+  const src = '﻿"วันที่","กะ","หมายเหตุ"\r\n2026-12-01,เช้า,"เปลี่ยนม้วน, ""x"""\r\n2026-12-02,,ปกติ\r\n';
+  assert.equal(en.csv(src), '﻿"Date","Shift","Remark"\r\n2026-12-01,Day,"Roll change, ""x"""\r\n2026-12-02,,Normal\r\n');
+  assert.equal(env('th').i18n.csv(src), src);
+});

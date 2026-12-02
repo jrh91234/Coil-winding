@@ -4910,6 +4910,10 @@ function doPost(e) {
       });
       const stamp = Utilities.formatDate(new Date(), "GMT+7", "yyyyMMdd_HHmmss");
       const filename = "PM_History_" + stamp + ".pdf";
+      // htmlOnly: ส่ง HTML กลับไปให้หน้าเว็บแปลภาษาก่อน แล้วค่อยเรียก HTML_TO_PDF
+      if (data.htmlOnly) {
+        return ContentService.createTextOutput(JSON.stringify({ status: "success", filename: filename, rows: h.logs.length, html: html })).setMimeType(ContentService.MimeType.JSON);
+      }
       const pdf = Utilities.newBlob(html, "text/html", "report.html").getAs("application/pdf").setName(filename);
       return ContentService.createTextOutput(JSON.stringify({
         status: "success",
@@ -4917,6 +4921,19 @@ function doPost(e) {
         rows: h.logs.length,
         base64: Utilities.base64Encode(pdf.getBytes())
       })).setMimeType(ContentService.MimeType.JSON);
+    } catch (e) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "สร้าง PDF ไม่สำเร็จ: " + e })).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  // === HTML_TO_PDF — แปลง HTML (ที่หน้าเว็บแปลภาษาแล้ว) เป็นไฟล์ PDF ===
+  if (action === "HTML_TO_PDF") {
+    try {
+      const html = String(data.html || "");
+      if (!html) throw new Error("ไม่มี HTML");
+      const filename = String(data.filename || "report.pdf").replace(/[\\/:*?"<>|]/g, "_");
+      const pdf = Utilities.newBlob(html, "text/html", "report.html").getAs("application/pdf").setName(filename);
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", filename: filename, base64: Utilities.base64Encode(pdf.getBytes()) })).setMimeType(ContentService.MimeType.JSON);
     } catch (e) {
       return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "สร้าง PDF ไม่สำเร็จ: " + e })).setMimeType(ContentService.MimeType.JSON);
     }

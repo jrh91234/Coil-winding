@@ -5,6 +5,7 @@
 //   - ข้อความ + placeholder/title ใน DOM (MutationObserver แปลส่วนที่ JS สร้างทีหลังด้วย)
 //   - ตัวหนังสือบน canvas (กราฟ Chart.js) ผ่าน fillText/measureText
 //   - alert / confirm / prompt
+//   - ไฟล์ที่ส่งออก: CSV (Blob text/csv) และหน้าพิมพ์/PDF ที่เปิดด้วย window.open + document.write
 // แปลจาก I18N_DICT (ทั้งประโยค) ก่อน ถ้าไม่ตรงจะแทนทีละวลี/คำ (I18N_DICT + I18N_GLOSSARY)
 // ข้อมูลที่ผู้ใช้พิมพ์ (input/textarea) ไม่ถูกแปล · ใส่ data-no-i18n หรือ translate="no" เพื่อยกเว้นส่วนใดก็ได้
 (function() {
@@ -81,7 +82,7 @@
 
     function doText(node) {
         const parent = node.parentElement;
-        if (!parent || skipped(parent)) return;
+        if (parent ? skipped(parent) : !node.parentNode) return; // ไม่มี parent element = อยู่บนสุดของ fragment (แปลได้)
         let orig = origText.get(node);
         if (orig === undefined || node.nodeValue !== setText.get(node)) {
             orig = node.nodeValue; // ข้อความใหม่จากแอป
@@ -120,10 +121,90 @@
         if (root.nodeType === 3) { doText(root); return; }
         if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
         if (root.nodeType === 1) { doAttrs(root); if (skipped(root)) return; }
-        const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const tw = (root.nodeType === 9 ? root : root.ownerDocument || document).createTreeWalker(root, NodeFilter.SHOW_TEXT);
         let n;
         while ((n = tw.nextNode())) doText(n);
         if (root.querySelectorAll) root.querySelectorAll('[placeholder],[title],[aria-label],input[type=button],input[type=submit]').forEach(doAttrs);
+    }
+
+    // แปลข้อความ HTML ทั้งก้อน (เอกสารเต็มหรือบางส่วน) — ใช้กับหน้าพิมพ์/PDF ที่ไม่ได้อยู่ในหน้าเว็บหลัก
+    function translateHtml(html) {
+        if (lang === 'th' || typeof html !== 'string' || !THAI.test(html)) return html;
+        try {
+            if (/<html[\s>]/i.test(html)) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                walk(doc);
+                const dt = /^\s*<!doctype[^>]*>/i.exec(html);
+                return (dt ? dt[0] + '\n' : '') + doc.documentElement.outerHTML;
+            }
+            const tpl = document.createElement('template');
+            tpl.innerHTML = html;
+            walk(tpl.content);
+            return tpl.innerHTML;
+        } catch (e) { return html; }
+    }
+
+    // แปลไฟล์ CSV ทีละช่อง (คงเครื่องหมายคำพูด/ตัวคั่น/บรรทัดเดิมไว้)
+    function translateCsv(text) {
+        if (lang === 'th' || typeof text !== 'string' || !THAI.test(text)) return text;
+        let out = '', i = 0;
+        const n = text.length;
+        if (text[0] === '\ufeff') { out = '\ufeff'; i = 1; } // BOM ให้ Excel อ่านภาษาไทย/จีนถูก
+        while (i <= n) {
+            if (text[i] === '"') {
+                let j = i + 1, val = '';
+                while (j < n) {
+                    if (text[j] === '"' && text[j + 1] === '"') { val += '"'; j += 2; continue; }
+                    if (text[j] === '"') break;
+                    val += text[j++];
+                }
+                out += '"' + tr(val).replace(/"/g, '""') + '"';
+                i = j + 1;
+            } else {
+                let j = i;
+                while (j < n && text[j] !== ',' && text[j] !== '\n' && text[j] !== '\r') j++;
+                const val = tr(text.slice(i, j));
+                out += /[",\r\n]/.test(val) ? '"' + val.replace(/"/g, '""') + '"' : val;
+                i = j;
+            }
+            if (i >= n) break;
+            out += text[i++]; // ตัวคั่น , หรือขึ้นบรรทัด
+        }
+        return out;
+    }
+
+    // ไฟล์ CSV ที่ดาวน์โหลด (ปุ่ม Excel / Export) — แปลก่อนสร้างไฟล์
+    if (window.Blob) {
+        const OrigBlob = window.Blob;
+        window.Blob = class extends OrigBlob {
+            constructor(parts, opts) {
+                if (lang !== 'th' && Array.isArray(parts) && opts && /text\/csv/i.test(opts.type || '')) {
+                    parts = parts.map(p => typeof p === 'string' ? translateCsv(p) : p);
+                }
+                super(parts, opts);
+            }
+        };
+    }
+
+    // หน้าพิมพ์/PDF ที่เปิดเป็นหน้าต่างใหม่แล้วเขียน HTML ลงไป — แปลก่อนเขียน
+    const origOpen = window.open;
+    if (typeof origOpen === 'function') {
+        window.open = function(url) {
+            const w = origOpen.apply(window, arguments);
+            if (w && (!url || url === 'about:blank')) {
+                try {
+                    const d = w.document;
+                    ['write', 'writeln'].forEach(fn => {
+                        const orig = d[fn];
+                        d[fn] = function() {
+                            const args = Array.prototype.slice.call(arguments).map(a => translateHtml(a));
+                            return orig.apply(d, args);
+                        };
+                    });
+                } catch (e) {}
+            }
+            return w;
+        };
     }
 
     let observer = null;
@@ -186,6 +267,8 @@
         languages: LANGS,
         get lang() { return lang; },
         t: tr,
+        html: translateHtml,
+        csv: translateCsv,
         setLang(next) {
             if (!LANGS[next] || next === lang) return;
             lang = next;

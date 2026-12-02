@@ -2159,6 +2159,7 @@ window.downloadPmHistoryPdf = async function() {
     const btn = document.getElementById('pmhist-pdf-btn');
     const originalText = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.innerHTML = '⏳ กำลังสร้าง PDF...'; }
+    const translating = !!(window.i18n && window.i18n.lang !== 'th');
 
     try {
         const res = await fetch(SCRIPT_URL, {
@@ -2171,10 +2172,18 @@ window.downloadPmHistoryPdf = async function() {
                 shift: pmHistoryFilters.shift,
                 keyword: pmHistoryFilters.keyword,
                 username: (window.currentUser && (window.currentUser.name || window.currentUser.username)) || '',
-                role: (window.currentUser && window.currentUser.role) || ''
+                role: (window.currentUser && window.currentUser.role) || '',
+                htmlOnly: translating // ภาษาอื่น: ขอ HTML มาแปลก่อน แล้วค่อยแปลงเป็น PDF
             })
         });
-        const result = await res.json();
+        let result = await res.json();
+        if (translating && result.status === 'success' && result.html) {
+            const res2 = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'HTML_TO_PDF', html: window.i18n.html(result.html), filename: result.filename })
+            });
+            result = await res2.json();
+        }
         if (result.status !== 'success' || !result.base64) throw new Error(result.message || 'สร้าง PDF ไม่สำเร็จ');
 
         const bin = atob(result.base64);
