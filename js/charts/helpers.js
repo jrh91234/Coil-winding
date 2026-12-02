@@ -4,12 +4,26 @@ try { Chart.register(ChartDataLabels); } catch(e) { console.warn("ChartDataLabel
 // Helper: แยก Setup vs Production จาก NG data
 // "Setup - ลวดถลอก (Scratched)" → base = "ลวดถลอก (Scratched)", isSetup = true
 // ==========================================
+// อาการที่บันทึกไว้คนละชื่อแต่เป็นอาการเดียวกัน → รวมเป็นชื่อหลักชื่อเดียวในทุกกราฟ/รายงาน
+// { 'ชื่อหลัก': ['ชื่ออื่นที่ให้นับรวม', ...] } — เทียบแบบไม่สนช่องว่างและตัวพิมพ์เล็ก/ใหญ่
+const DEFECT_ALIASES = {
+    'ระยะปอกลวดไม่ได้ตามสเปค ( insulation skinning length error )': ['ปอกไม่ตรงตำแหน่ง']
+};
+const _defectAliasKey = (name) => String(name || '').toLowerCase().replace(/\s+/g, '');
+const _defectAliasMap = {};
+Object.entries(DEFECT_ALIASES).forEach(([main, others]) => {
+    [main].concat(others).forEach(n => { _defectAliasMap[_defectAliasKey(n)] = main; });
+});
+window.canonicalDefectName = function(name) {
+    return _defectAliasMap[_defectAliasKey(name)] || name;
+};
+
 window.parseSetupType = function(typeName) {
     const t = (typeName || '').trim();
     const match = t.match(/^setup\s*-\s*(.+)$/i);
-    if (match) return { base: capitalizeFirst(match[1].trim()), isSetup: true };
+    if (match) return { base: capitalizeFirst(window.canonicalDefectName(match[1].trim())), isSetup: true };
     if (t.toLowerCase() === 'setup') return { base: 'Setup', isSetup: true };
-    return { base: capitalizeFirst(t), isSetup: false };
+    return { base: capitalizeFirst(window.canonicalDefectName(t)), isSetup: false };
 };
 
 // รวม NG data โดยแยกชั้น Production vs Setup

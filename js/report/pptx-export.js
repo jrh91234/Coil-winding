@@ -598,12 +598,12 @@
     function defectName(deck, raw, short) {
         let name = String(raw || '').replace(/\s+/g, ' ').trim();
         if (deck.language !== 'th') {
+            // อังกฤษ: ใช้คำอังกฤษในวงเล็บที่ทีมตั้งไว้ในชีตก่อน · จีน: ใช้พจนานุกรมก่อน
+            const own = name.match(/\(([^()]*[A-Za-z][^()]*)\)\s*$/);
             const d = window.I18N_DICT && window.I18N_DICT[name];
-            if (d) name = d[deck.language === 'en' ? 0 : 1];
-            else {
-                const m = name.match(/\(([^()]*[A-Za-z][^()]*)\)\s*$/);
-                if (m) name = m[1].trim();
-            }
+            if (deck.language === 'en' && own) name = own[1].trim().replace(/^./, c => c.toUpperCase());
+            else if (d) name = d[deck.language === 'en' ? 0 : 1];
+            else if (own) name = own[1].trim();
         }
         if (short) {
             const cut = name.replace(/\s*\([^()]*\)\s*$/, '').trim();
