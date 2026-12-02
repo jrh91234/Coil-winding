@@ -121,25 +121,26 @@ window.exportCSV = function() {
         }
     });
     
-    // --- Job Order (แผนการผลิต + ความคืบหน้า) ---
-    const jobOrders = (data.jobOrders || []);
-    if (jobOrders.length > 0) {
-        const joActual = data.jobOrderData || {};
-        csvContent += "\n--- Job Order Progress ---\n";
-        csvContent += "Job Order,Plan Date,Product,Shift,Target Qty,Produced (Total),Produced (This Range),NG Net (Pcs),Pending Sorting (Pcs),Accounted (FG+NG Net),Qty Complete,Remaining,% Progress,Status\n";
-        jobOrders.forEach(j => {
-            const inRange = joActual[j.jobOrder] || { fg: 0, ngPcs: 0 };
-            const q = (typeof window.getJobOrderQty === 'function')
-                ? window.getJobOrderQty(j)
-                : { ngNet: j.producedNgPcs || 0, sortingOpen: j.sortingOpenPcs || 0, accounted: j.accountedPcs || 0, complete: false };
-            csvContent += [
-                j.jobOrder, j.planDate, j.product, j.shift,
-                j.targetQty, j.producedFg, inRange.fg || 0, q.ngNet, q.sortingOpen, q.accounted,
-                q.complete ? 'Yes' : 'No',
-                j.remainingQty, (j.progressPct || 0).toFixed(1) + '%', j.status
-            ].map(csvCell).join(',') + '\n';
-        });
-    }
+    // --- ข้อมูลดิบอาการ NG: 1 แถว = วันที่ × เครื่อง × อาการ (ชื่อตามที่บันทึก) ---
+    // Defect Group / Type ใช้ทำ Pivot ใน Excel ให้ตรงกับกราฟ Pareto (รวม "Setup - X" เข้ากับ X)
+    csvContent += "\n--- NG Raw Data (by Defect) ---\n";
+    csvContent += "Date,Machine,Product Assigned,NG Defect (Raw),Defect Group,Type,NG (Pcs),NG (Kg)\n";
+    sortedDates.forEach(date => {
+        for (let i = 1; i <= 16; i++) {
+            const m = `CWM-${String(i).padStart(2, '0')}`;
+            const mData = data.machineData ? data.machineData[m] : null;
+            const breakdown = mData && mData.daily && mData.daily[date] && mData.daily[date].ngBreakdown;
+            if (!breakdown) continue;
+            const productAssigned = machineMapping[m] || 'Unassigned';
+            Object.keys(breakdown).sort().forEach(raw => {
+                const pcs = Number(breakdown[raw]) || 0;
+                if (pcs <= 0) return;
+                const parsed = typeof window.parseSetupType === 'function' ? window.parseSetupType(raw) : { base: raw, isSetup: false };
+                const kg = (typeof getKgFromPcs === 'function' ? getKgFromPcs(productAssigned, pcs) : 0).toFixed(4);
+                csvContent += [date, m, productAssigned, raw, parsed.base, parsed.isSetup ? 'Setup' : 'Production', pcs, kg].map(csvCell).join(',') + '\n';
+            });
+        }
+    });
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
