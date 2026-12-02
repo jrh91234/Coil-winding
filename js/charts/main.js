@@ -863,7 +863,9 @@ const ctxQC = document.getElementById('qcTrendChart');
                     layout: { padding: { top: 20 } },
                     plugins: {
                         qcCrosshair: { refreshOnMove: () => window.qcTrendShowLabels === false },
-                        legend: { labels: { filter: item => !String(item.text).startsWith('_') } },
+                        // legend บน = เส้นของหน้าต่างบน · ชุดข้อมูลหน้าต่างล่าง (yQty) ย้ายไปอยู่ใต้แกนวันที่ (renderQcQtyLegend)
+                        legend: { labels: { filter: (item, chartData) => !String(item.text).startsWith('_')
+                            && (chartData.datasets[item.datasetIndex] || {}).yAxisID !== 'yQty' } },
                         zoom: {
                             limits: { y: { min: 0 }, yQty: { min: 0 } },
                             // pan แนวนอนผ่าน plugin (2 หน้าต่างเลื่อนพร้อมกัน), pan แนวตั้งแยกหน้าต่างด้วย initQcPanePan
@@ -951,6 +953,7 @@ const ctxQC = document.getElementById('qcTrendChart');
             if (window.initChartDrawTool) window.initChartDrawTool(charts.qcTrend, qcPeriod === 'day' ? 'qcTrend' : 'qcTrend_' + qcPeriod); // เส้นที่ตีแยกตามช่วงเวลา
             // ↕ ลากขึ้นลงแยกหน้าต่าง (บน/ล่าง) — ลากซ้ายขวายังเลื่อนพร้อมกัน
             if (window.initQcPanePan) window.initQcPanePan(ctxQC);
+            window.renderQcQtyLegend(charts.qcTrend);
          }
 
          window.renderNgTrendChart();
@@ -1346,4 +1349,29 @@ window.buildNgRateProjection = function(dailyRows, displayRows, period) {
         mape: fit.mape,
         periodWord: (window.CHART_PERIODS.find(p => p.value === period) || {}).short || 'ช่วง'
     };
+};
+
+// legend ของหน้าต่างล่าง (แท่งยอดผลิต แกน yQty) — แสดงใต้แกนวันที่ คลิกเพื่อซ่อน/แสดงได้เหมือน legend ปกติ
+window.renderQcQtyLegend = function(chart) {
+    const box = document.getElementById('qcTrendQtyLegend');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!chart) return;
+    chart.data.datasets.forEach((ds, i) => {
+        if (ds.yAxisID !== 'yQty' || String(ds.label).startsWith('_')) return;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'inline-flex items-center gap-1.5 hover:text-gray-900';
+        const swatch = document.createElement('span');
+        swatch.className = 'inline-block w-8 h-3 rounded-sm';
+        swatch.style.background = ds.backgroundColor;
+        swatch.style.border = '1px solid ' + (ds.borderColor || ds.backgroundColor);
+        const text = document.createElement('span');
+        text.textContent = ds.label;
+        item.append(swatch, text);
+        const sync = () => { item.style.opacity = chart.isDatasetVisible(i) ? '1' : '0.45'; text.style.textDecoration = chart.isDatasetVisible(i) ? '' : 'line-through'; };
+        item.onclick = () => { chart.setDatasetVisibility(i, !chart.isDatasetVisible(i)); chart.update(); sync(); };
+        sync();
+        box.appendChild(item);
+    });
 };
