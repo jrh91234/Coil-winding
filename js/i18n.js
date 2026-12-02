@@ -274,6 +274,8 @@
             lang = next;
             try { localStorage.setItem(STORE_KEY, lang); } catch (e) {}
             applyDocument();
+            // ให้ส่วนอื่นที่มีภาษาของตัวเอง (เช่น PowerPoint) เปลี่ยนตาม
+            try { document.dispatchEvent(new CustomEvent('cwm:langchange', { detail: { lang: lang } })); } catch (e) {}
         }
     };
 

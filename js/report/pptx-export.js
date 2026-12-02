@@ -409,6 +409,15 @@
         modal.classList.add('flex');
     };
 
+    // เปลี่ยนภาษาหน้าเว็บ → ภาษาในสไลด์เปลี่ยนตาม (ยังเลือกภาษาอื่นเองในหน้าต่างได้)
+    document.addEventListener('cwm:langchange', function (e) {
+        const language = document.getElementById('pptx-language');
+        const next = e.detail && e.detail.lang;
+        if (!language || !TEXT[next] || language.value === next) return;
+        language.value = next;
+        if (typeof language.onchange === 'function') language.onchange();
+    });
+
     window.closePptxExportModal = function () {
         const modal = document.getElementById('modal-pptx-export');
         if (!modal) return;
