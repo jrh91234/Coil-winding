@@ -7248,6 +7248,22 @@ window.I18N_DICT = {
 "ไม่พบการลงยอดผลิตในช่วงวันที่นี้": [
 "No production records in this date range",
 "此日期范围内无产量记录"
+],
+"· เครื่องจักร:": [
+"· Machine:",
+"· 机台:"
+],
+"· กะ:": [
+"· Shift:",
+"· 班次:"
+],
+"· คำค้น:": [
+"· Keyword:",
+"· 关键词:"
+],
+"รายงานประวัติการซ่อมบำรุง (PM / AM)": [
+"Maintenance history report (PM / AM)",
+"保养记录报告 (PM / AM)"
 ]
 };
 window.I18N_GLOSSARY = {
