@@ -529,6 +529,8 @@
 
     function barChart(slide, pptx, chart, box, opt) {
         opt = opt || {};
+        // แท่งซ้อน (stacked) ห้ามใช้ป้ายตัวเลข outEnd — PowerPoint จะแจ้งว่าไฟล์เสียและต้อง Repair
+        const stacked = /stacked/i.test((opt.extra && opt.extra.barGrouping) || '');
         slide.addChart(pptx.charts.BAR, chart.series.map(s => ({ name: s.name, labels: chart.labels, values: s.values })), Object.assign({
             x: box.x, y: box.y, w: box.w, h: box.h,
             barDir: opt.horizontal ? 'bar' : 'col',
@@ -537,7 +539,7 @@
             valAxisLabelFontFace: FONT, valAxisLabelFontSize: 10, valAxisLabelFormatCode: '#,##0',
             valGridLine: { color: 'EEEEEE', size: 0.5 },
             showLegend: chart.series.length > 1, legendPos: 't', legendFontFace: FONT, legendFontSize: 10,
-            showValue: !!opt.showValue, dataLabelFormatCode: '#,##0', dataLabelFontFace: FONT, dataLabelFontSize: 9, dataLabelPosition: 'outEnd'
+            showValue: !!opt.showValue, dataLabelFormatCode: '#,##0', dataLabelFontFace: FONT, dataLabelFontSize: 9, dataLabelPosition: stacked ? 'ctr' : 'outEnd'
         }, opt.extra || {}));
     }
 
