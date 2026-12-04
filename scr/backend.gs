@@ -5531,7 +5531,7 @@ function getProducedByJobOrder_() {
   const out = {};
   if (!sheet || sheet.getLastRow() <= 1) return out;
 
-  const data = sheet.getDataRange().getValues();
+  const data = readSheetValues_(sheet);
   const headers = data[0].map(h => String(h).trim().toLowerCase());
   const jobCol = headers.indexOf("job_order");
   if (jobCol === -1) return out;
@@ -5598,7 +5598,7 @@ function getSortingByJobOrder_(opts) {
   const out = {};
   if (!sheet || sheet.getLastRow() <= 1) return out;
 
-  const data = sheet.getDataRange().getValues();
+  const data = readSheetValues_(sheet);
   const headers = data[0].map(h => String(h).trim().toLowerCase());
   const idx = (name) => headers.indexOf(name);
   const joCol = idx("job_order");
@@ -5748,7 +5748,8 @@ function getJobOrders_(opts) {
   if (!sheet || sheet.getLastRow() <= 1) return [];
 
   const cm = planColMap_(sheet);
-  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues();
+  const rows = _sheetValuesMemo_ ? readSheetValues_(sheet).slice(1)
+             : sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues();
   const produced = getProducedByJobOrder_();
   const sorting = getSortingByJobOrder_();   // ยอดงานรอ Sort / รอ QC แยกตาม Job Order
   const get = (row, name) => { const i = cm.idx(name); return i === -1 ? "" : row[i]; };
@@ -5876,9 +5877,31 @@ function daysBetween(startStr, endStr) {
 }
 
 // แปลงวันที่จาก Google Sheet/ข้อความเป็น yyyy-MM-dd ตาม timezone เดียวกับ Production_Data
+// ⚡ แปลง Date → "yyyy-MM-dd" ตามเวลาไทย (GMT+7) แบบเร็ว
+// ให้ผลเหมือน Utilities.formatDate(d, "GMT+7", "yyyy-MM-dd") ทุกกรณี แต่เร็วกว่ามาก
+// (Utilities.formatDate ช้าเมื่อเรียกเป็นหมื่นครั้งต่อการโหลด Dashboard)
+function isoDateGMT7_(d) {
+  const t = new Date(d.getTime() + 25200000); // +7 ชม.
+  const y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, day = t.getUTCDate();
+  return y + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+}
+function hourGMT7_(d) {
+  return new Date(d.getTime() + 25200000).getUTCHours();
+}
+
+// ⚡ อ่านค่าทั้งชีตครั้งเดียวต่อ 1 request (ใช้ระหว่างสร้าง Dashboard เท่านั้น)
+// ก่อนหน้านี้ GET_DASHBOARD อ่าน Production_Data 2 รอบ, Sorting_Data 3 รอบ, Plan_Data 2 รอบ
+var _sheetValuesMemo_ = null;
+function readSheetValues_(sheet) {
+  if (!_sheetValuesMemo_) return sheet.getDataRange().getValues();
+  const key = sheet.getName();
+  if (!_sheetValuesMemo_[key]) _sheetValuesMemo_[key] = sheet.getDataRange().getValues();
+  return _sheetValuesMemo_[key];
+}
+
 function getSheetDateISO(raw) {
   if (raw instanceof Date && !isNaN(raw.getTime())) {
-    return Utilities.formatDate(raw, "GMT+7", "yyyy-MM-dd");
+    return isoDateGMT7_(raw);
   }
   return String(raw || "").trim().substring(0, 10);
 }
@@ -6182,7 +6205,7 @@ function getProductionTarget(startDate, endDate) {
   let planSheet = ss.getSheetByName("Plan_Data");
   if (!planSheet) return { total: 0, byProduct: {} };
   
-  const data = planSheet.getDataRange().getValues();
+  const data = readSheetValues_(planSheet);
   if (data.length <= 1) return { total: 0, byProduct: {} };
   
   let totalTarget = 0;
@@ -6195,7 +6218,7 @@ function getProductionTarget(startDate, endDate) {
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     let rowDate = row[0];
-    let rowDateStr = (rowDate instanceof Date) ? Utilities.formatDate(rowDate, "GMT+7", "yyyy-MM-dd") : String(rowDate).trim().substring(0, 10);
+    let rowDateStr = (rowDate instanceof Date) ? isoDateGMT7_(rowDate) : String(rowDate).trim().substring(0, 10);
 
     if (statusCol !== -1 && String(row[statusCol]).trim() === PLAN_STATUS_CANCELLED) continue;
 
@@ -6220,6 +6243,15 @@ function getProductionTarget(startDate, endDate) {
 
 // 🌟 สร้าง Dashboard 🌟
 function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
+  _sheetValuesMemo_ = {};
+  try {
+    return buildAdvancedDashboardData_(reqStart, reqEnd, reqShift, reqType);
+  } finally {
+    _sheetValuesMemo_ = null;
+  }
+}
+
+function buildAdvancedDashboardData_(reqStart, reqEnd, reqShift, reqType) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName("Production_Data");
   
@@ -6270,7 +6302,7 @@ function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
         const mRow = maintData[i];
         const rawDate = mRow[mCol["date"]];
         if (!rawDate) continue;
-        let mDateStr = (rawDate instanceof Date) ? Utilities.formatDate(rawDate, "GMT+7", "yyyy-MM-dd") : String(rawDate).trim().substring(0, 10);
+        let mDateStr = (rawDate instanceof Date) ? isoDateGMT7_(rawDate) : String(rawDate).trim().substring(0, 10);
 
         if (mDateStr >= startDate && mDateStr <= endDate) {
           const mac = String(mRow[mCol["machine"]] || "").trim();
@@ -6319,7 +6351,7 @@ function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
         if (!raw) return { date: "", time: "" };
         if (raw instanceof Date && !isNaN(raw.getTime())) {
           const t = Utilities.formatDate(raw, "GMT+7", "HH:mm");
-          return { date: Utilities.formatDate(raw, "GMT+7", "yyyy-MM-dd"), time: t === "00:00" ? "" : t };
+          return { date: isoDateGMT7_(raw), time: t === "00:00" ? "" : t };
         }
         const s = String(raw).trim();
         const tm = s.match(/(\d{1,2}):(\d{2})/);
@@ -6391,7 +6423,7 @@ function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
         const rRow = rtvData[i];
         const rawDate = rRow[rCol["date"]];
         if (!rawDate) continue;
-        let rDateStr = (rawDate instanceof Date) ? Utilities.formatDate(rawDate, "GMT+7", "yyyy-MM-dd") : String(rawDate).trim().substring(0, 10);
+        let rDateStr = (rawDate instanceof Date) ? isoDateGMT7_(rawDate) : String(rawDate).trim().substring(0, 10);
 
         if (rDateStr >= startDate && rDateStr <= endDate) {
            result.rtvLogs.push({
@@ -6408,7 +6440,7 @@ function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
   }
 
   if (!sheet) return result;
-  const dataRange = sheet.getDataRange().getValues();
+  const dataRange = readSheetValues_(sheet);
   if (dataRange.length <= 1) return result; 
   
   const headers = dataRange[0];
@@ -6440,7 +6472,7 @@ function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
       const rowDateRaw = getVal(row, "Date");
       if (!rowDateRaw) return;
       
-      let rowDateStr = (rowDateRaw instanceof Date) ? Utilities.formatDate(rowDateRaw, "GMT+7", "yyyy-MM-dd") : String(rowDateRaw).trim().substring(0, 10);
+      let rowDateStr = (rowDateRaw instanceof Date) ? isoDateGMT7_(rowDateRaw) : String(rowDateRaw).trim().substring(0, 10);
       
       if (rowDateStr >= startDate && rowDateStr <= endDate) {
         const shiftName = String(getVal(row, "Shift") || "A").trim();
@@ -6631,7 +6663,7 @@ function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
   try {
     const sortSheet = ss.getSheetByName("Sorting_Data");
     if (sortSheet && sortSheet.getLastRow() > 1) {
-      const sortData = sortSheet.getDataRange().getValues();
+      const sortData = readSheetValues_(sortSheet);
       const sHeaders = sortData[0];
       const sCol = {};
       sHeaders.forEach((name, idx) => sCol[name.toString().trim().toLowerCase()] = idx);
@@ -6646,9 +6678,10 @@ function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
         let sDateStr = "";
         if (sDateRaw instanceof Date && !isNaN(sDateRaw.getTime())) {
           // Sorting_Data วันที่ถูก lock ไว้ถูกต้องแล้วจาก frontend — ไม่ต้องตัดวัน 08:00 ซ้ำ
-          let yyyy = parseInt(Utilities.formatDate(sDateRaw, "GMT+7", "yyyy"));
+          const sIso = isoDateGMT7_(sDateRaw);
+          let yyyy = parseInt(sIso.substring(0, 4));
           if (yyyy > 2500) yyyy -= 543;
-          sDateStr = yyyy + "-" + Utilities.formatDate(sDateRaw, "GMT+7", "MM") + "-" + Utilities.formatDate(sDateRaw, "GMT+7", "dd");
+          sDateStr = yyyy + sIso.substring(4);
         } else {
           const sDateParts = String(sDateRaw).trim().split(" ");
           sDateStr = sDateParts[0].substring(0, 10);
@@ -6788,9 +6821,9 @@ function getAdvancedDashboardData(reqStart, reqEnd, reqShift, reqType) {
         if (rmDateRaw instanceof Date && !isNaN(rmDateRaw.getTime())) {
           // ตัดวัน 08:00 — ก่อน 08:00 นับเป็นวันก่อนหน้า
           let rmShiftDate = new Date(rmDateRaw.getTime());
-          let rmHour = parseInt(Utilities.formatDate(rmShiftDate, "GMT+7", "HH")) || 0;
+          let rmHour = hourGMT7_(rmShiftDate);
           if (rmHour < 8) rmShiftDate.setDate(rmShiftDate.getDate() - 1);
-          rmDateStr = Utilities.formatDate(rmShiftDate, "GMT+7", "yyyy-MM-dd");
+          rmDateStr = isoDateGMT7_(rmShiftDate);
         } else {
           const rmStr = String(rmDateRaw).trim();
           const rmParts = rmStr.split(" ");
