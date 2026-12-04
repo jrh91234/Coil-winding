@@ -156,6 +156,7 @@
 - Shared state: `currentDashboardData`, `charts` object, `machineMapping`
 - Script load order matters: helpers → models → ng-trend → main → table-machine → popups → audit → parts
 - Google Apps Script backend deploys separately from frontend
+- GET_DASHBOARD performance: `getAdvancedDashboardData` เปิด memo ต่อ request → ใช้ `readSheetValues_(sheet)` แทน `getDataRange().getValues()` ในฟังก์ชันที่ Dashboard เรียก (อ่านชีตละครั้ง) · วันที่ใช้ `isoDateGMT7_(d)` แทน `Utilities.formatDate(d,"GMT+7","yyyy-MM-dd")` ในลูปใหญ่ (ช้ามาก)
 - Menu visibility controlled by role in `js/globals.js` (allMenus array includes tab-parts)
 
 ## Common Tasks
