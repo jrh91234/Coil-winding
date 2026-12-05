@@ -127,6 +127,8 @@
             <button onclick="window.switchTab('fives'); window.toggleMenu()" id="tab-fives" class="hidden py-4 px-6 text-left text-emerald-700 font-bold border-l-4 border-transparent hover:bg-emerald-50 transition-colors text-lg border-t border-gray-100">🧹 5ส. หลังเลิกงาน</button>
             <button onclick="window.switchTab('scrap'); window.toggleMenu()" id="tab-scrap" class="hidden py-4 px-6 text-left text-amber-700 font-bold border-l-4 border-transparent hover:bg-amber-50 transition-colors text-lg border-t border-gray-100">🗑️ ทิ้งขยะ (Scrap List)</button>
 
+            <button onclick="window.switchTab('calc'); window.toggleMenu()" id="tab-calc" class="hidden py-4 px-6 text-left text-sky-700 font-bold border-l-4 border-transparent hover:bg-sky-50 transition-colors text-lg border-t border-gray-100">🧮 คำนวณ ชิ้น ⇄ กิโล</button>
+
             <!-- [NEW] เมนู งานรอ Sort (Mobile) -->
             <button onclick="window.toggleMenu(); window.open('https://jrh91234.github.io/CWM-sorting-system-/', '_blank');" id="tab-sort" class="hidden py-4 px-6 text-left text-pink-600 font-bold border-l-4 border-transparent hover:bg-pink-50 transition-colors text-lg border-t border-gray-100 w-full">🔍 ระบบงานรอ Sort ↗️</button>
             
@@ -1792,6 +1794,11 @@
         <div id="cost-content"></div>
     </main>
 
+    <!-- SECTION: คำนวณ ชิ้น ⇄ กิโล — js/calc.js -->
+    <main id="section-calc" class="max-w-4xl mx-auto p-4 space-y-4 hidden print-hide">
+        <div id="calc-content"></div>
+    </main>
+
     <!-- SECTION: PARTS MANAGER (จัดการอะไหล่เครื่องจักร) -->
     <main id="section-parts" class="max-w-6xl mx-auto p-4 space-y-4 hidden print-hide">
         <div class="bg-white rounded-xl shadow-lg overflow-hidden border-t-4 border-cyan-500">
@@ -2202,7 +2209,7 @@
     </div>
 
     <!-- Scripts (แก้เป็นเวอร์ชันเพื่อกัน Cache) -->
-    <script src="js/globals.js?v=3.61"></script>
+    <script src="js/globals.js?v=3.62"></script>
     <script src="js/auth.js?v=3.61"></script>
     <script src="js/form.js?v=3.60"></script>
     <script src="js/planning.js?v=1.1"></script>
@@ -2325,8 +2332,9 @@
     <script src="js/fives.js?v=1.4"></script>
     <script src="js/parts.js?v=5.5"></script>
     <script src="js/inbox.js?v=2.8"></script>
-    <script src="js/tabs.js?v=1.1"></script>
+    <script src="js/tabs.js?v=1.2"></script>
     <script src="js/cost.js?v=1.2"></script>
+    <script src="js/calc.js?v=1.0"></script>
 
     <!-- Script ทั่วไปสำหรับ UI ย่อยๆ -->
     <script>

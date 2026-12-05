@@ -435,10 +435,10 @@ window.switchTab = function(tab) {
     if (role === 'Production' && (tab === 'admin' || tab === 'cost')) return;
     if (role === 'QC' && (tab === 'planning' || tab === 'fives' || tab === 'admin' || tab === 'packing' || tab === 'parts' || tab === 'cost')) return;
     if (role === 'Planning' && (tab === 'form' || tab === 'rw' || tab === 'admin' || tab === 'maint' || tab === 'rtv' || tab === 'scrap' || tab === 'dailycheck' || tab === 'fives' || tab === 'packing' || tab === 'sort' || tab === 'parts' || tab === 'cost')) return;
-    if (role === 'Viewer' && tab !== 'dashboard') return;
+    if (role === 'Viewer' && tab !== 'dashboard' && tab !== 'calc') return;
 
     // สลับหน้าจอ Section (แยกเมนูที่เป็นลิงก์ออก ไม่ต้องนำมาจัดการในนี้)
-    ['inbox', 'form', 'planning', 'dashboard', 'admin', 'rtv', 'scrap', 'dailycheck', 'fives', 'packing', 'parts', 'cost'].forEach(t => {
+    ['inbox', 'form', 'planning', 'dashboard', 'admin', 'rtv', 'scrap', 'dailycheck', 'fives', 'packing', 'parts', 'cost', 'calc'].forEach(t => {
         const el = document.getElementById('section-'+t);
         if(el) el.classList.toggle('hidden', t !== tab);
 
@@ -457,6 +457,7 @@ window.switchTab = function(tab) {
     if(tab === 'dashboard' && typeof window.loadDashboard === 'function' && tabNeedsReload('dashboard')) { tabMarkLoaded('dashboard'); window.loadDashboard(); }
     if(tab === 'parts' && typeof window.loadPartsMaster === 'function') window.loadPartsMaster();
     if(tab === 'cost' && typeof window.loadCostModule === 'function') window.loadCostModule();
+    if(tab === 'calc' && typeof window.loadCalcModule === 'function') window.loadCalcModule();
     if(tab === 'scrap' && typeof window.refreshScrapRecorder === 'function') window.refreshScrapRecorder();
     if(tab === 'dailycheck' && typeof window.loadDailyCheck === 'function') window.loadDailyCheck();
     if(tab === 'dailycheck' && typeof window.loadMachineCheckIfActive === 'function') window.loadMachineCheckIfActive();
@@ -477,7 +478,7 @@ function applyPermissions() {
     const mobileSortIds = ['tab-sort', 'tab-sort-mobile'];
 
     // 1. ซ่อนเมนูทั้งหมดก่อน รวมถึงปุ่ม Sort ทุกแบบที่อาจมี
-    const allMenus = ['tab-inbox', 'tab-form', 'tab-planning', 'tab-dashboard', 'tab-rw', 'tab-admin', 'tab-maint', 'tab-parts', 'tab-rtv', 'tab-scrap', 'tab-dailycheck', 'tab-fives', 'tab-packing', 'tab-cost', ...desktopSortIds, ...mobileSortIds];
+    const allMenus = ['tab-inbox', 'tab-form', 'tab-planning', 'tab-dashboard', 'tab-rw', 'tab-admin', 'tab-maint', 'tab-parts', 'tab-rtv', 'tab-scrap', 'tab-dailycheck', 'tab-fives', 'tab-packing', 'tab-cost', 'tab-calc', ...desktopSortIds, ...mobileSortIds];
     
     allMenus.forEach(id => {
         const el = document.getElementById(id);
@@ -492,19 +493,19 @@ function applyPermissions() {
 
     // 2. กำหนดว่า Role ไหนเห็นเมนูไหนบ้าง
     if (role === 'Production') {
-        allowedMenus = ['tab-inbox', 'tab-form', 'tab-planning', 'tab-dashboard', 'tab-rw', 'tab-maint', 'tab-parts', 'tab-rtv', 'tab-scrap', 'tab-dailycheck', 'tab-fives', 'tab-packing', ...desktopSortIds, ...mobileSortIds];
+        allowedMenus = ['tab-inbox', 'tab-form', 'tab-planning', 'tab-dashboard', 'tab-rw', 'tab-maint', 'tab-parts', 'tab-rtv', 'tab-scrap', 'tab-dailycheck', 'tab-fives', 'tab-packing', 'tab-calc', ...desktopSortIds, ...mobileSortIds];
         defaultTab = 'form';
     }
     else if (role === 'QC') {
-        allowedMenus = ['tab-inbox', 'tab-form', 'tab-dashboard', 'tab-rw', 'tab-rtv', 'tab-scrap', 'tab-dailycheck', ...desktopSortIds, ...mobileSortIds];
+        allowedMenus = ['tab-inbox', 'tab-form', 'tab-dashboard', 'tab-rw', 'tab-rtv', 'tab-scrap', 'tab-dailycheck', 'tab-calc', ...desktopSortIds, ...mobileSortIds];
         defaultTab = 'form';
     }
     else if (role === 'Planning') {
-        allowedMenus = ['tab-inbox', 'tab-planning', 'tab-dashboard'];
+        allowedMenus = ['tab-inbox', 'tab-planning', 'tab-dashboard', 'tab-calc'];
         defaultTab = 'planning';
     }
     else if (role === 'Viewer') {
-        allowedMenus = ['tab-inbox', 'tab-dashboard'];
+        allowedMenus = ['tab-inbox', 'tab-dashboard', 'tab-calc'];
         defaultTab = 'dashboard';
     } 
     else if (role === 'Admin') {
