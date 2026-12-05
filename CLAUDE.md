@@ -35,6 +35,7 @@ Read `.ai/PROJECT_CONTEXT.md` for full project structure, rules, and data flow.
 | Daily Check (OK 1st Part) | `js/dailycheck.js` |
 | Daily Check Machine (AM) | `js/machinecheck.js` |
 | 5ส. หลังเลิกงาน | `js/fives.js` |
+| คำนวณ ชิ้น ⇄ กิโล | `js/calc.js` |
 | ภาษา TH/EN/中文 (คำแปล) | `js/i18n-dict.js` (engine: `js/i18n.js`) |
 | Menu/role access | `js/globals.js` |
 | Backend data | `scr/backend.gs` |
