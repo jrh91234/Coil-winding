@@ -108,7 +108,7 @@
         </div>
         
         <!-- Dropdown Menu -->
-        <div id="dropdown-menu" class="hidden absolute left-0 right-0 bg-white shadow-xl border-t border-gray-100 flex flex-col z-20 max-h-[calc(100vh-80px)] overflow-y-auto">
+        <div id="dropdown-menu" class="hidden absolute left-0 right-0 bg-white shadow-xl border-t border-gray-100 flex flex-col z-20 max-h-[calc(100dvh-130px)] overflow-y-auto overscroll-contain [&>*]:shrink-0" style="-webkit-overflow-scrolling:touch">
             <!-- เมนูหลัก -->
             <button onclick="window.switchTab('inbox'); window.toggleMenu()" id="tab-inbox" class="hidden py-4 px-6 text-left text-purple-600 font-bold border-l-4 border-purple-600 bg-purple-50 hover:bg-purple-100 transition-colors text-lg relative">📬 Inbox <span id="inbox-badge-mobile" class="hidden bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-1 align-top"></span></button>
             <button onclick="window.switchTab('form'); window.toggleMenu()" id="tab-form" class="hidden py-4 px-6 text-left text-blue-600 font-bold border-l-4 border-blue-600 bg-blue-50 hover:bg-blue-50 transition-colors text-lg">📝 บันทึกผลิต</button>
