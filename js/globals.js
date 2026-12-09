@@ -206,8 +206,22 @@ window.initSortable = function() {
 
 window.toggleMenu = function() {
     const menu = document.getElementById('dropdown-menu');
-    if(menu) menu.classList.toggle('hidden');
+    if(!menu) return;
+    menu.classList.toggle('hidden');
+    window.fitDropdownMenu();
 };
+
+// จำกัดความสูง dropdown ให้พอดีจอจริง (เมนูอยู่ใต้แถบแท็บ + แท็บเล็ตที่ 100vh รวมแถบเบราว์เซอร์)
+// เพื่อให้เลื่อนลงถึงปุ่ม Logout ได้เสมอ
+window.fitDropdownMenu = function() {
+    const menu = document.getElementById('dropdown-menu');
+    if (!menu || menu.classList.contains('hidden')) return;
+    const viewH = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    const top = Math.max(0, menu.getBoundingClientRect().top);
+    menu.style.maxHeight = Math.max(160, viewH - top - 8) + 'px';
+};
+window.addEventListener('resize', () => window.fitDropdownMenu());
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => window.fitDropdownMenu());
 
 window.toggleLayout = function() {
     const debugOut = document.getElementById('debug-output');
