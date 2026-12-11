@@ -20,6 +20,11 @@
     let root = null, chart = null, refreshTimer = null, tickTimer = null, idleTimer = null;
     let nextRefreshAt = 0, lastData = null, lastOkAt = null, loading = false, wakeLock = null;
     const shown = {}; // ค่าที่แสดงอยู่ (ใช้ทำ animation นับเลขขึ้น)
+    // โหมดเบา (lite) สำหรับทีวี/กล่องที่สเปกต่ำ: ปิดแอนิเมชันทั้งหมด, แถบข่าวเปลี่ยนทีละข้อความแทนการวิ่ง
+    // ?lite=1 บังคับเปิด · ?lite=0 บังคับปิด · ไม่ระบุ = วัด FPS ช่วงแรกแล้วเปิดเองถ้าต่ำกว่า 40
+    let lite = false, liteForced = null, tickerItems = [], tickerIdx = 0, tickerFlipTimer = null;
+    try { const q = new URLSearchParams(location.search).get('lite'); if (q === '1' || q === '0') liteForced = q === '1'; } catch (e) {}
+    try { if (localStorage.getItem('cwm_tv_lite') === '1' && liteForced === null) lite = true; } catch (e) {}
 
     const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,11 +92,12 @@
           ${layers}
           <circle class="tvp-pace-track" cx="100" cy="100" r="93"/>
           <g class="tvp-pace-mark"><path d="M100 2 L104.5 10 L95.5 10 Z" fill="#ffd166"/></g>
-          <g class="tvp-flyer"><line x1="100" y1="100" x2="100" y2="6" stroke="url(#tvpCopper)" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
-             <circle cx="100" cy="6" r="4.2" fill="#ffe2c2" filter="url(#tvpGlow)"/></g>
           <text x="100" y="98" class="tvp-coil-pct">0%</text>
           <text x="100" y="117" class="tvp-coil-sub">ของแผนวันนี้</text>
-        </svg>`;
+        </svg>
+        <div class="tvp-flyer"><svg viewBox="0 0 200 200" aria-hidden="true">
+          <line x1="100" y1="66" x2="100" y2="6" stroke="#f6a560" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+          <circle cx="100" cy="6" r="7" fill="rgba(255,178,107,.35)"/><circle cx="100" cy="6" r="4.2" fill="#ffe2c2"/></svg></div>`;
     }
 
     function buildDom() {
@@ -163,6 +169,7 @@
         </div>
         <div class="tvp-controls">
           <button type="button" data-act="fs">⛶ เต็มจอ</button>
+          <button type="button" data-act="lite">🐢 โหมดเบา</button>
           <button type="button" data-act="refresh">⟳ รีเฟรชตอนนี้</button>
           <button type="button" data-act="exit" class="exit">✕ ออก</button>
         </div>
@@ -173,6 +180,7 @@
             const act = e.target && e.target.getAttribute('data-act');
             if (act === 'fs') enterFullscreen();
             else if (act === 'refresh') refresh();
+            else if (act === 'lite') setLite(!lite, true);
             else if (act === 'exit') window.stopTVProduction();
         });
         root.addEventListener('mousemove', wake);
@@ -211,7 +219,7 @@
         if (!root) return;
         if (document.visibilityState === 'visible') { keepAwake(); if (Date.now() >= nextRefreshAt) refresh(); }
     }
-    function onKey(e) { if (root && e.key === 'Escape' && !document.fullscreenElement) window.stopTVProduction(); }
+    function onKey(e) { if (!root) return; if (e.key === 'Escape' && !document.fullscreenElement) { window.stopTVProduction(); return; } wake(); }
 
     // ---------------- ดึงข้อมูล ----------------
     async function refresh() {
@@ -324,7 +332,7 @@
         shown[id] = value;
         const t0 = performance.now(), dur = 1400;
         const put = (v) => { el.textContent = decimals ? v.toFixed(decimals) : fmt(v); };
-        if (from === value) { put(value); return; }
+        if (from === value || lite) { put(value); return; }
         const step = (t) => {
             const p = Math.min(1, (t - t0) / dur);
             const e = 1 - Math.pow(1 - p, 3);
@@ -489,7 +497,7 @@
             if (ds.type === 'line') {
                 ch.ctx.save();
                 ch.ctx.shadowColor = ds.borderColor;
-                ch.ctx.shadowBlur = ds._glow || 0;
+                ch.ctx.shadowBlur = lite ? 0 : (ds._glow || 0);
             }
         },
         afterDatasetDraw(ch, args) {
@@ -535,7 +543,7 @@
         }
         const maxCum = Math.max(c.target, ...c.cum.filter(v => v != null), 1);
         const opts = {
-            responsive: true, maintainAspectRatio: false, animation: { duration: 900 },
+            responsive: true, maintainAspectRatio: false, animation: lite ? false : { duration: 700 },
             interaction: { mode: 'index', intersect: false },
             layout: { padding: { top: tickFs * 1.6, right: 6 } },
             scales: {
@@ -615,8 +623,47 @@
         if (!items.length) items.push('รอการลงยอดผลิตของวันนี้ · หน้าจอจะอัปเดตเองทุก 5 นาที');
         const html = items.map(t => `<span class="tvp-tk">${t}</span>`).join('');
         const el = $('#tvp-ticker');
+        tickerItems = items;
+        if (lite) { showTickerItem(); return; }
         el.innerHTML = html + html; // ต่อซ้ำ 2 รอบให้วิ่งต่อเนื่อง
         el.style.animationDuration = Math.max(30, items.length * 9) + 's';
+    }
+
+    // โหมดเบา: แสดงข่าวทีละข้อความ เปลี่ยนทุก 6 วินาที (ไม่มีการเลื่อน → ไม่กระตุก)
+    function showTickerItem() {
+        const el = $('#tvp-ticker');
+        if (!el || !tickerItems.length) return;
+        tickerIdx = tickerIdx % tickerItems.length;
+        el.innerHTML = `<span class="tvp-tk">${tickerItems[tickerIdx]}</span><span class="tvp-tk-n">${tickerIdx + 1}/${tickerItems.length}</span>`;
+        clearTimeout(tickerFlipTimer);
+        tickerFlipTimer = setTimeout(() => { tickerIdx++; showTickerItem(); }, 6000);
+    }
+
+    function setLite(on, remember) {
+        lite = !!on;
+        if (root) root.classList.toggle('tvp-lite', lite);
+        if (remember) { try { localStorage.setItem('cwm_tv_lite', lite ? '1' : '0'); } catch (e) {} }
+        const b = root && root.querySelector('[data-act="lite"]');
+        if (b) b.textContent = lite ? '✨ โหมดเต็ม' : '🐢 โหมดเบา';
+        clearTimeout(tickerFlipTimer);
+        if (chart) { chart.destroy(); chart = null; }
+        if (lastData) render(lastData);
+    }
+
+    // วัด FPS 4 วินาทีหลังข้อมูลขึ้นจอ ถ้าต่ำกว่า 40 → เปลี่ยนเป็นโหมดเบาให้เอง (จำไว้ในเครื่องนี้)
+    function measureFps() {
+        if (liteForced !== null || lite || !root) return;
+        let frames = 0;
+        const t0 = performance.now();
+        const loop = (t) => {
+            if (!root || lite) return;
+            frames++;
+            if (t - t0 < 4000) { requestAnimationFrame(loop); return; }
+            const fps = frames * 1000 / (t - t0);
+            console.log('[TV Production] fps', fps.toFixed(1));
+            if (fps < 40) setLite(true, true);
+        };
+        requestAnimationFrame(loop);
     }
 
     function fmtTime(t) {
@@ -660,12 +707,15 @@
         document.documentElement.classList.add('tvp-open');
         if (!opts.noFullscreen) enterFullscreen();
         keepAwake();
-        wake();
+        // ไม่โชว์ปุ่มตอนเริ่ม — ทีวีเปิดโชว์อย่างเดียว ปุ่มจะขึ้นเฉพาะตอนขยับเมาส์/แตะจอ/กดปุ่ม แล้วหายเองใน 3.5 วินาที
         nextRefreshAt = 0;
         // แสดงข้อมูลชุดเดิมทันทีถ้ามี (เช่นเปิดซ้ำ) แล้วค่อยดึงใหม่
         if (lastData && lastData.__day === workDateStr()) { render(lastData); $('#tvp-loading').classList.add('hide'); }
+        if (liteForced !== null) lite = liteForced;
+        setLite(lite, false);
         tickTimer = setInterval(tickClock, 1000);
         tickClock();
+        setTimeout(measureFps, 6000);
         document.addEventListener('visibilitychange', onVisibility);
         document.addEventListener('keydown', onKey);
         window.addEventListener('resize', onResize);
@@ -678,7 +728,7 @@
     }
 
     window.stopTVProduction = function () {
-        clearInterval(tickTimer); clearInterval(refreshTimer); clearTimeout(idleTimer);
+        clearInterval(tickTimer); clearInterval(refreshTimer); clearTimeout(idleTimer); clearTimeout(tickerFlipTimer);
         document.removeEventListener('visibilitychange', onVisibility);
         document.removeEventListener('keydown', onKey);
         window.removeEventListener('resize', onResize);
