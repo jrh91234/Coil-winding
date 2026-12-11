@@ -7440,7 +7440,95 @@ window.I18N_DICT = {
 "ขาสั้นไม่ได้มาตรฐานต่ำกว่า5.5 (short leg out min)": [
 "Short leg out min",
 "短脚低于 5.5 (short leg out min)"
-]
+],
+"📺 TV ยอดผลิต": [
+"📺 Production TV",
+"📺 生产电视看板"
+],
+"📺 TV ซ่อม/RTV": [
+"📺 Repair/RTV TV",
+"📺 维修/RTV 看板"
+],
+"ยอดผลิตวันนี้": [
+"Today's output",
+"今日产量"
+],
+"ชั่วโมงล่าสุดที่ลงยอด": [
+"Latest hour recorded",
+"最近录入的小时"
+],
+"คาดการณ์ปิดวัน": [
+"End-of-day forecast",
+"日终预测"
+],
+"เครื่องที่เดิน": [
+"Machines running",
+"运行机台"
+],
+"ลงยอดใน 2 ชม.ล่าสุด": [
+"Output in last 2 hrs",
+"最近2小时有产出"
+],
+"ยอดลงรายชั่วโมง": [
+"Hourly output",
+"每小时产量"
+],
+"ยอดสะสม": [
+"Cumulative",
+"累计"
+],
+"เป้าสะสม": [
+"Cumulative target",
+"累计目标"
+],
+"ของแผนวันนี้": [
+"of today's plan",
+"今日计划"
+],
+"รีเฟรชอัตโนมัติทุก 5 นาที": [
+"Auto refresh every 5 min",
+"每5分钟自动刷新"
+],
+"กำลังโหลดยอดผลิต...": [
+"Loading production output...",
+"正在加载产量..."
+],
+"☀ กะกลางวัน 08:00 – 20:00": [
+"☀ Day shift 08:00 – 20:00",
+"☀ 白班 08:00 – 20:00"
+],
+"☾ กะกลางคืน 20:00 – 08:00": [
+"☾ Night shift 20:00 – 08:00",
+"☾ 夜班 20:00 – 08:00"
+],
+"⛶ เต็มจอ": [
+"⛶ Fullscreen",
+"⛶ 全屏"
+],
+"⟳ รีเฟรชตอนนี้": [
+"⟳ Refresh now",
+"⟳ 立即刷新"
+],
+"✕ ออก": [
+"✕ Exit",
+"✕ 退出"
+],
+"ไม่มีเป้า": [
+"No target",
+"无目标"
+],
+"ยังไม่มีแผนการผลิตของวันนี้ใน Plan_Data": [
+"No production plan for today in Plan_Data",
+"Plan_Data 中暂无今日生产计划"
+],
+"ยังไม่มีการลงยอด": [
+"No output recorded yet",
+"尚未录入产量"
+],
+"ตามอัตราการผลิตปัจจุบัน": [
+"At current production rate",
+"按当前生产速度"
+],
 };
 window.I18N_GLOSSARY = {
 "ของเสีย": [
