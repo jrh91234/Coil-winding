@@ -14,6 +14,7 @@
   - `auto-report.js` (1158 lines) — renderAutoReportContent (full report generation)
   - `export.js` (131 lines) — printAutoReport, exportCSV
   - `dashboard.js` (171 lines) — loadDashboard
+  - `tv-production.js` — **📺 TV ยอดผลิต** (ปุ่มบน Dashboard / เปิดตรง `index.html?tv=1` หลัง login): overlay เต็มจอ ดึง `GET_DASHBOARD` ของวันทำงานปัจจุบันเอง (ไม่ยุ่งตัวกรอง Dashboard) รีเฟรชทุก 5 นาที · กราฟรายชั่วโมง stack ตามเครื่อง (`machineData[m].hourlyFg`) + ยอดสะสม vs เป้าสะสม (`productionTarget` กระจายตามช่วง 24 ช่อง, ช่วง OT 17:30 = 0.5) · การ์ด 16 เครื่อง (RUN = มียอดในช่วงนี้/ช่วงก่อน, ซ่อม = `maintenanceLogs` ที่ไม่มี endTime) · CSS `.tvp-*` ใน `css/style.css` · ปุ่มเดิม `startTVMode` (สไลด์ซ่อม/RTV ใน index.html) ยังอยู่
   - `pptx-export.js` — Executive/Customer PowerPoint (โครงสไลด์ดูหัวข้อ `js/report/pptx-export.js` ด้านล่าง) · เทมเพลตแบบเดียวกับระบบ H1 Lug&Screw: slide master แถบน้ำเงิน + ท้ายหน้า/เลขหน้า, ปก/สไลด์ปิดพื้นเข้ม, การ์ด KPI, กราฟจริงของ PowerPoint, ตารางหัวเข้มแถวสลับสี · โหลด PptxGenJS จาก `js/vendor/`
 - `js/form.js` (907 lines) — NG input form, Setup sub-symptom selection
 - `js/tabs.js` — **แถบแท็บแบบ browser** ใต้ Navbar: ห่อ `window.switchTab` (โหลดเป็นไฟล์สุดท้าย), จำแท็บใน localStorage `cwm_browser_tabs`, ปุ่ม + เปิด `section-newtab` (หน้าเปล่าให้เลือกเมนู สร้างด้วย JS), Ctrl/⌘+คลิก หรือคลิกกลางที่เมนู = แท็บใหม่ · CSS `.cwm-tab*` ใน `css/style.css`

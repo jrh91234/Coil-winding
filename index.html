@@ -22,7 +22,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/style.css?v=3.60">
+    <link rel="stylesheet" href="css/style.css?v=3.61">
 </head>
 <body class="bg-gray-100 min-h-screen font-sans pb-10">
 
@@ -376,9 +376,12 @@
                         👁️ ซ่อน/แสดงกราฟ
                     </button>
                     
-                    <!-- 🌟 เพิ่มปุ่ม TV Mode ตรงนี้ 🌟 -->
+                    <!-- 📺 TV ยอดผลิต (js/report/tv-production.js) — เต็มจอ รีเฟรชทุก 5 นาที · เปิดตรงได้ที่ index.html?tv=1 -->
+                    <button onclick="window.startTVProduction()" title="จอทีวีหน้าไลน์: ยอดผลิตสด เต็มจอ รีเฟรชทุก 5 นาที (เปิดตรง: index.html?tv=1)" class="flex-1 lg:flex-none text-white px-3 py-1.5 rounded text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-1" style="background:linear-gradient(90deg,#c2561f,#f08a3c);">
+                        📺 TV ยอดผลิต
+                    </button>
                     <button onclick="window.startTVMode()" class="flex-1 lg:flex-none bg-purple-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-purple-700 transition-colors shadow-sm flex items-center justify-center gap-1">
-                        📺 TV Mode
+                        📺 TV ซ่อม/RTV
                     </button>
 
                     <!-- เพิ่มปุ่มสรุปงานซ่อมตรงนี้ -->
@@ -2219,6 +2222,7 @@
     <script src="js/report/export.js?v=4.2"></script>
     <script src="js/report/dashboard.js?v=4.3"></script>
     <script src="js/report/pptx-export.js?v=3.6"></script>
+    <script src="js/report/tv-production.js?v=1.0"></script>
     <script src="js/charts/helpers.js?v=4.5"></script>
     <script src="js/charts/draw-tool.js?v=4.0"></script>
     <script src="js/charts/models.js?v=4.3"></script>
