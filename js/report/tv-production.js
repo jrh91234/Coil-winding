@@ -143,7 +143,7 @@
             <div class="tvp-kpis">
               <div class="tvp-card tvp-kpi k-hour"><div class="tvp-label">ชั่วโมงล่าสุดที่ลงยอด</div><div class="v" id="tvp-k-hour">0</div><div class="s" id="tvp-k-hour-s">—</div></div>
               <div class="tvp-card tvp-kpi k-fc"><div class="tvp-label">คาดการณ์ปิดวัน</div><div class="v" id="tvp-k-fc">0</div><div class="s" id="tvp-k-fc-s">—</div></div>
-              <div class="tvp-card tvp-kpi k-run"><div class="tvp-label">เครื่องที่เดิน</div><div class="v"><span id="tvp-k-run">0</span><small>/16</small></div><div class="s">ลงยอดใน 2 ชม.ล่าสุด</div></div>
+              <div class="tvp-card tvp-kpi k-run"><div class="tvp-label">เครื่องที่ลงยอดวันนี้</div><div class="v"><span id="tvp-k-run">0</span><small>/16</small></div><div class="s" id="tvp-k-run-s">—</div></div>
               <div class="tvp-card tvp-kpi k-ng"><div class="tvp-label">% NG <small>(ตามน้ำหนัก)</small></div><div class="v"><span id="tvp-k-ng">0.00</span><small>%</small></div><div class="s" id="tvp-k-ng-s">—</div></div>
             </div>
           </section>
@@ -387,8 +387,12 @@
             kFc.classList.remove('good', 'bad');
         }
 
-        const running = c.machines.filter(m => m.status === 'run').length;
-        countTo('tvp-k-run', running);
+        // นับเครื่องที่มียอดวันนี้ (ตรงกับการ์ดเครื่องด้านล่าง) · แยก RUN (ลงยอดใน 2 ชม.ล่าสุด) / IDLE / ซ่อม ไว้ในบรรทัดย่อย
+        const withOutput = c.machines.filter(m => m.fg > 0).length;
+        const cnt = (st) => c.machines.filter(m => m.status === st).length;
+        countTo('tvp-k-run', withOutput);
+        const repairN = cnt('repair');
+        $('#tvp-k-run-s').textContent = `RUN ${cnt('run')} · IDLE ${cnt('idle')}${repairN ? ' · ซ่อม ' + repairN : ''}`;
         countTo('tvp-k-ng', c.ngPct, 2);
         $('#tvp-k-ng-s').textContent = `NG ${fmt(c.ngPcs)} ชิ้น`;
         const kNg = root.querySelector('.k-ng');

@@ -7441,6 +7441,10 @@ window.I18N_DICT = {
 "Short leg out min",
 "短脚低于 5.5 (short leg out min)"
 ],
+"เครื่องที่ลงยอดวันนี้": [
+"Machines with output today",
+"今日有产出机台"
+],
 "📺 TV ยอดผลิต": [
 "📺 Production TV",
 "📺 生产电视看板"
