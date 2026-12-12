@@ -154,6 +154,7 @@
             </div>
           </section>
 
+          <div class="tvp-mid">
           <section class="tvp-card tvp-chart-card">
             <div class="tvp-chart-head">
               <div class="tvp-chart-title"><b>ยอดลงรายชั่วโมง</b> <span>HOURLY OUTPUT · STACKED BY MACHINE</span></div>
@@ -162,6 +163,11 @@
             </div>
             <div class="tvp-chart-wrap"><canvas id="tvp-chart"></canvas></div>
           </section>
+          <section class="tvp-card tvp-models-card">
+            <div class="tvp-chart-title"><b>สรุปแยกรุ่น</b> <span>BY MODEL</span></div>
+            <div class="tvp-models" id="tvp-models"></div>
+          </section>
+          </div>
 
           <section class="tvp-machines" id="tvp-machines"></section>
 
@@ -311,6 +317,27 @@
             };
         });
 
+        // สรุปแยกรุ่น: ยอด FG, เทียบแผนรุ่น (Plan_Data), NG % ตามน้ำหนัก, จำนวนเครื่อง, ยอดช่วงล่าสุด
+        const pd = data.productData || {}, planBy = data.productionPlanByModel || {}, hbm = data.hourlyByModel || {};
+        const models = Array.from(new Set(Object.keys(pd).concat(Object.keys(planBy))))
+            .filter(p => p && ((pd[p] && (pd[p].fg || pd[p].ngTotalPcs)) || (+planBy[p] || 0) > 0))
+            .map(p => {
+                const d = pd[p] || {};
+                const fg = +d.fg || 0, ngKgM = +d.ngTotalKg || 0;
+                const fgKgM = typeof window.getKgFromPcs === 'function' ? (window.getKgFromPcs(p, fg) || 0) : 0;
+                const m = String(p).match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+                const h = (hbm[p] && hbm[p].fg) || [];
+                return {
+                    product: p, code: m ? m[1] : p, size: m ? m[2] : '', fg,
+                    plan: +planBy[p] || 0,
+                    ngPct: (fgKgM + ngKgM) > 0 ? ngKgM / (fgKgM + ngKgM) * 100 : null,
+                    ngPcs: +d.ngTotalPcs || 0,
+                    machines: names.filter(n => md[n] && md[n].byModel && md[n].byModel[p] && (md[n].byModel[p].fg || 0) > 0).length,
+                    lastHour: lastIdx >= 0 ? (h[lastIdx] || 0) : 0
+                };
+            })
+            .sort((a, b) => (b.fg - a.fg) || (b.plan - a.plan));
+
         const fgKg = +data.totalFgKg || 0, ngKg = +data.totalNgKg || 0;
         const ngPct = (fgKg + ngKg) > 0 ? ngKg / (fgKg + ngKg) * 100 : 0;
         let best = -1;
@@ -319,7 +346,7 @@
 
         return {
             labels, n, cur, isToday, target, total, hourly, cum, cumTarget, targetNow, forecast, hourTarget,
-            lastIdx, machines, ngPct, ngPcs: +data.totalNgPcs || 0, best: hourly[best] > 0 ? best : -1,
+            lastIdx, machines, models, ngPct, ngPcs: +data.totalNgPcs || 0, best: hourly[best] > 0 ? best : -1,
             avg: worked.length ? worked.reduce((a, b) => a + b, 0) / worked.length : 0, ratePerW
         };
     }
@@ -415,6 +442,7 @@
         $('#tvp-lg-tgt').style.display = c.target > 0 ? '' : 'none';
         renderChart(c);
         renderMachines(c);
+        renderModels(c);
         renderTicker(c, data);
         tickClock();
     }
@@ -603,6 +631,40 @@
                 <div class="tvp-mc-spark">${sparkHtml}</div>
             </div>`;
         }).join('');
+    }
+
+    // ---------- สรุปแยกรุ่น ----------
+    const MODEL_COLORS = { '10A': '#f08a3c', '16A': '#2ec4b6', '20A': '#ffd166', '25/32A': '#c77dff' };
+    const MODEL_MAX = 5;
+    function renderModels(c) {
+        const box = $('#tvp-models');
+        if (!box) return;
+        if (!c.models.length) { box.innerHTML = '<div class="tvp-md-empty">ยังไม่มีการลงยอด</div>'; return; }
+        const shown = c.models.slice(0, MODEL_MAX);
+        const more = c.models.length - shown.length;
+        const top = Math.max(1, ...shown.map(m => Math.max(m.fg, m.plan)));
+        box.innerHTML = shown.map((m, k) => {
+            const color = MODEL_COLORS[m.size] || WIRE_COLORS[(k * 5) % WIRE_COLORS.length];
+            const pct = m.plan > 0 ? m.fg / m.plan * 100 : 0;
+            const barW = m.plan > 0 ? Math.min(100, pct) : m.fg / top * 100;
+            const ngCls = m.ngPct == null ? '' : (m.ngPct >= 1 ? ' bad' : (m.ngPct < 0.5 ? ' good' : ''));
+            const planHtml = m.plan > 0
+                ? `<span class="tvp-md-pct${pct >= 100 ? ' done' : ''}">${pct.toFixed(0)}%</span> <span>ของแผน</span> <b>${fmt(m.plan)}</b>`
+                : `<span>ไม่มีแผนรุ่นนี้</span>`;
+            return `<div class="tvp-md" style="--md:${color}">
+                <div class="tvp-md-top">
+                  ${m.size ? `<span class="tvp-md-size">${esc(m.size)}</span>` : ''}
+                  <span class="tvp-md-code" title="${esc(m.product)}">${esc(m.code)}</span>
+                  <span class="tvp-md-val">${fmt(m.fg)}</span>
+                </div>
+                <div class="tvp-md-bar${m.plan > 0 ? '' : ' noplan'}"><div style="width:${barW}%"></div></div>
+                <div class="tvp-md-meta">
+                  <span class="tvp-md-plan">${planHtml}</span>
+                  <span><b>${m.machines}</b> <span>เครื่อง</span></span>
+                  <span class="tvp-md-ng${ngCls}">NG <b>${m.ngPct == null ? '—' : m.ngPct.toFixed(2) + '%'}</b></span>
+                </div>
+            </div>`;
+        }).join('') + (more > 0 ? `<div class="tvp-md-more">+${more} <span>รุ่น</span></div>` : '');
     }
 
     // ---------- แถบข่าววิ่ง ----------
