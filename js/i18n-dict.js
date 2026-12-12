@@ -7533,6 +7533,18 @@ window.I18N_DICT = {
 "At current production rate",
 "按当前生产速度"
 ],
+"สรุปแยกรุ่น": [
+"Summary by model",
+"按型号汇总"
+],
+"ไม่มีแผนรุ่นนี้": [
+"No plan for this model",
+"此型号无计划"
+],
+"ของแผน": [
+"of plan",
+"计划"
+],
 };
 window.I18N_GLOSSARY = {
 "ของเสีย": [

@@ -382,6 +382,27 @@ html.tvp-open, html.tvp-open body { overflow: hidden !important; }
 .tvp-legend .lg-cum { background: var(--amp); box-shadow: 0 0 1vh var(--amp); }
 .tvp-legend .lg-tgt { background: repeating-linear-gradient(90deg, var(--gold) 0 .7vh, transparent .7vh 1.1vh); }
 .tvp-chart-wrap { position: relative; flex: 1; min-height: 0; }
+.tvp-mid { display: grid; grid-template-columns: minmax(0, 1fr) 27vw; gap: 1.1vw; min-height: 0; }
+
+/* --- สรุปแยกรุ่น --- */
+.tvp-models-card { display: flex; flex-direction: column; gap: .9vh; padding: 1.2vh 1.2vw; min-height: 0; overflow: hidden; }
+.tvp-models { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .8vh; }
+.tvp-md { flex: 1 1 0; min-height: 0; max-height: 9.5vh; display: flex; flex-direction: column; justify-content: center; gap: .5vh;
+  padding: .6vh .8vw .6vh 1vw; border-radius: 1vh; background: rgba(148,163,184,.06); border-left: .45vh solid var(--md); }
+.tvp-md-top { display: flex; align-items: center; gap: .6vw; min-width: 0; }
+.tvp-md-size { flex: none; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 1.8vh; color: #0b0f14; background: var(--md); padding: .1vh .5vw; border-radius: .6vh; }
+.tvp-md-code { flex: 1; min-width: 0; font-size: 1.8vh; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvp-md-val { flex: none; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 3.2vh; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.tvp-md-bar { height: .7vh; border-radius: 99px; background: rgba(148,163,184,.14); overflow: hidden; }
+.tvp-md-bar div { height: 100%; border-radius: 99px; background: var(--md); transition: width 1.4s; }
+.tvp-md-bar.noplan div { opacity: .45; }
+.tvp-md-meta { display: flex; align-items: center; gap: .9vw; font-size: 1.55vh; color: #94a3b8; white-space: nowrap; }
+.tvp-md-meta b { color: #e2e8f0; font-family: 'Chakra Petch', sans-serif; }
+.tvp-md-plan { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tvp-md-pct { font-family: 'Chakra Petch', sans-serif; font-weight: 700; color: var(--gold); }
+.tvp-md-pct.done { color: var(--amp); }
+.tvp-md-ng.good b { color: var(--amp); } .tvp-md-ng.bad b { color: #fb7185; }
+.tvp-md-more, .tvp-md-empty { font-size: 1.6vh; color: #94a3b8; text-align: center; }
 
 /* --- machines --- */
 .tvp-machines { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: .55vw; min-height: 0; }
