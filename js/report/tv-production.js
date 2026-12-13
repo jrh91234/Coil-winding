@@ -34,6 +34,15 @@
         return (typeof getShiftDateStr === 'function') ? getShiftDateStr() : new Date().toISOString().slice(0, 10);
     }
 
+    // ?date=YYYY-MM-DD → แสดงวันทำงานย้อนหลังวันนั้นแทนวันปัจจุบัน (เช่น แคปหน้าจอไปนำเสนอ)
+    // ไม่ระบุ = วันทำงานปัจจุบันตามเดิม · วันย้อนหลังแสดงยอดทั้งวัน (isToday = false)
+    let fixedDay = null;
+    try {
+        const q = new URLSearchParams(location.search).get('date');
+        if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) fixedDay = q;
+    } catch (e) {}
+    function viewDay() { return fixedDay || workDateStr(); }
+
     // ความยาว (ชั่วโมง) ของช่วงเวลา — ใช้กระจายเป้า
     function slotWeight(label) {
         return /17:30/.test(label) ? 0.5 : 1;
@@ -232,7 +241,7 @@
         if (loading || typeof SCRIPT_URL === 'undefined' || !SCRIPT_URL) return;
         loading = true;
         nextRefreshAt = Date.now() + REFRESH_MS;
-        const day = workDateStr();
+        const day = viewDay();
         try {
             const url = `${SCRIPT_URL}?action=GET_DASHBOARD&start=${day}&end=${day}&shift=All&shiftType=All&_t=${Date.now()}`;
             const res = await fetch(url);
@@ -375,7 +384,7 @@
         const c = compute(data, now);
 
         // หัว
-        $('#tvp-workday').textContent = `วันทำงาน ${data.__day} · 08:00 – 07:59 ของวันถัดไป · ทุกกะ / ทุกรุ่น`;
+        $('#tvp-workday').textContent = `${fixedDay ? '⏪ ย้อนหลัง · ' : ''}วันทำงาน ${data.__day} · 08:00 – 07:59 ของวันถัดไป · ทุกกะ / ทุกรุ่น`;
         $('#tvp-updated').textContent = `อัปเดตล่าสุด ${hhmm(lastOkAt || now)} น.`;
 
         // ยอดรวม + คอยล์
@@ -758,7 +767,7 @@
 
         if (!loading && Date.now() >= nextRefreshAt) refresh();
         // ข้ามรอบวันทำงาน (08:00) → ดึงข้อมูลวันใหม่ทันที
-        if (lastData && lastData.__day !== workDateStr() && !loading) refresh();
+        if (lastData && lastData.__day !== viewDay() && !loading) refresh();
     }
 
     // ---------------- เปิด / ปิด ----------------
@@ -772,7 +781,7 @@
         // ไม่โชว์ปุ่มตอนเริ่ม — ทีวีเปิดโชว์อย่างเดียว ปุ่มจะขึ้นเฉพาะตอนขยับเมาส์/แตะจอ/กดปุ่ม แล้วหายเองใน 3.5 วินาที
         nextRefreshAt = 0;
         // แสดงข้อมูลชุดเดิมทันทีถ้ามี (เช่นเปิดซ้ำ) แล้วค่อยดึงใหม่
-        if (lastData && lastData.__day === workDateStr()) { render(lastData); $('#tvp-loading').classList.add('hide'); }
+        if (lastData && lastData.__day === viewDay()) { render(lastData); $('#tvp-loading').classList.add('hide'); }
         if (liteForced !== null) lite = liteForced;
         setLite(lite, false);
         tickTimer = setInterval(tickClock, 1000);
