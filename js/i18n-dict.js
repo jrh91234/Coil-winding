@@ -7547,6 +7547,10 @@ window.I18N_DICT = {
 ],
 };
 window.I18N_GLOSSARY = {
+"ย้อนหลัง": [
+"Past day",
+"历史"
+],
 "ของเสีย": [
 "Defects",
 "不良"
