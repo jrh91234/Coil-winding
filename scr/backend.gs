@@ -1151,6 +1151,16 @@ function doPost(e) {
 
   const action = data.action;
 
+  // 👥 เปรียบเทียบกะ A/B + ประเมินพนักงาน (js/report/crew-eval.js)
+  if (action === "GET_CREW_EVAL" || action === "SAVE_CREW_EVAL") {
+    try {
+      const res = action === "GET_CREW_EVAL" ? getCrewEvalData_(data) : saveCrewEval_(data);
+      return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: String(err && err.message || err) })).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
   // 👥 Manpower เข้างาน / OT (read action, ต้อง login) — ใช้ใน Auto Report PDF
   if (action === "GET_MANPOWER_REPORT") {
     try {
@@ -7571,6 +7581,309 @@ function repairSortProductionDates_(dryRun) {
       " | ก่อน " + SORT_DATE_REPAIR_FROM + " " + c.beforeFrom + " | หาใบงานไม่เจอ " + c.noSource;
     Logger.log(summary);
     return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ==================================================
+// 👥 เปรียบเทียบกะ A/B + ประเมินพนักงาน (Crew Evaluation) — frontend: js/report/crew-eval.js
+// ==================================================
+// POST GET_CREW_EVAL  { username, start, end } → ข้อมูลดิบแบบย่อของทุกแหล่งในช่วงวันที่ (ให้หน้าเว็บคำนวณคะแนนเอง)
+// POST SAVE_CREW_EVAL { username, year, personKey, name, crew, scores:[1-5 x5], note }
+// สิทธิ์: ดู/บันทึก ตาม APP_CONFIG.CREW_EVAL (ตรวจ Role จากชีต Users ฝั่ง server — ไม่เชื่อ role ที่ส่งมา)
+// ไม่ส่งรหัสผ่านออกไปเด็ดขาด
+const CREW_EVAL_CONFIG = { VIEW_ROLES: ['Admin'], EDIT_ROLES: ['Admin'], SHEET: 'Crew_Eval' };
+
+function crewEvalRoleOf_(username) {
+  const u = String(username == null ? "" : username).trim().toLowerCase();
+  if (!u) return "";
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Users");
+  if (!sh) return "";
+  const rows = sh.getDataRange().getValues();
+  const h = rows[0].map(function(x) { return String(x).trim().toLowerCase(); });
+  const iu = h.indexOf("username"), ir = h.indexOf("role");
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][iu]).trim().toLowerCase() === u) return String(rows[i][ir] || "").trim();
+  }
+  return "";
+}
+
+function crewEvalTsMs_(v) {
+  if (v instanceof Date) {
+    if (isNaN(v.getTime())) return 0;
+    const d = new Date(v.getTime());
+    if (d.getFullYear() > 2400) d.setFullYear(d.getFullYear() - 543);
+    return d.getTime();
+  }
+  const m = String(v == null ? "" : v).trim().match(/^(\d{1,4})[\/-](\d{1,2})[\/-](\d{1,4})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return 0;
+  let y, mo, d;
+  if (m[1].length === 4) { y = +m[1]; mo = +m[2]; d = +m[3]; } else { d = +m[1]; mo = +m[2]; y = +m[3]; }
+  if (y > 2400) y -= 543;
+  return new Date(y, mo - 1, d, +m[4], +m[5], +(m[6] || 0)).getTime();
+}
+
+function crewEvalCols_(headerRow) {
+  const h = headerRow.map(function(x) { return String(x).replace(/\s+/g, "").toLowerCase(); });
+  return function(name) { return h.indexOf(String(name).replace(/\s+/g, "").toLowerCase()); };
+}
+
+function crewEvalSheetRows_(name) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  if (!sh || sh.getLastRow() < 2) return null;
+  return sh.getDataRange().getValues();
+}
+
+// "16:00-17:00" / "OT 17:30-18:00" + วันผลิต → เวลาสิ้นสุดช่วง (ms) — วันผลิตตัดรอบ 08:00
+function crewEvalSlotEndMs_(ymd, label) {
+  const m = String(label || "").match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+  if (!m || !ymd) return 0;
+  const p = ymd.split("-").map(Number);
+  const sh = +m[1];
+  let eh = +m[3];
+  const em = +m[4];
+  const base = new Date(p[0], p[1] - 1, p[2]);
+  if (sh < 8) base.setDate(base.getDate() + 1);           // ช่วงหลังเที่ยงคืนของกะดึก
+  else if (eh === 0 && em === 0) { base.setDate(base.getDate() + 1); eh = 0; } // 23:00-00:00
+  base.setHours(eh, em, 0, 0);
+  return base.getTime();
+}
+
+function getCrewEvalData_(data) {
+  const role = crewEvalRoleOf_(data.username);
+  if (CREW_EVAL_CONFIG.VIEW_ROLES.indexOf(role) === -1) {
+    return { status: "error", message: "เฉพาะผู้มีสิทธิ์ (" + CREW_EVAL_CONFIG.VIEW_ROLES.join(", ") + ") เท่านั้นที่ดูการประเมินพนักงานได้" };
+  }
+  const range = parseReportDateRange_({ start: data.start, end: data.end });
+  const inRange = function(d) { return d && d >= range.start && d <= range.end; };
+  const out = { status: "success", range: range, canEdit: CREW_EVAL_CONFIG.EDIT_ROLES.indexOf(role) !== -1,
+    users: [], ms: [], ngSym: [], rec: [], mc: [], dc: [], fives: [], pm: [], dt: [], sort: [], att: [], evals: [], slots: [] };
+
+  // ---- Users (ไม่มีรหัสผ่าน) ----
+  let rows = crewEvalSheetRows_("Users");
+  if (rows) {
+    const c = crewEvalCols_(rows[0]);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r[c("Username")]) continue;
+      out.users.push([String(r[c("Username")]).trim(), String(r[c("Name")] || "").trim(), String(r[c("Role")] || "").trim(), c("Shift") > -1 ? String(r[c("Shift")] || "").trim() : ""]);
+    }
+  }
+
+  // ---- Production_Data → ยอดต่อ เครื่อง-กะ + อาการ NG + ความตรงเวลาการลงยอดรายคน ----
+  rows = crewEvalSheetRows_("Production_Data");
+  if (rows) {
+    const c = crewEvalCols_(rows[0]);
+    const iTs = c("Timestamp"), iD = c("Date"), iM = c("Machine"), iS = c("Shift"), iR = c("Recorder"), iP = c("Product"),
+      iH = c("Hour"), iFG = c("FG"), iNG = c("NG_Total"), iJ = c("NG_Details_JSON"), iT = c("Shift_Type"), iB = c("Batch_ID");
+    const ms = {}, sym = {}, rec = {}, slot = {};
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (iB > -1 && /^SORT-/i.test(String(r[iB] || ""))) continue;
+      const d = normalizeAttendanceDate_(r[iD]);
+      if (!inRange(d)) continue;
+      const crew = String(r[iS] || "").replace(/shift|กะ/ig, "").trim().toUpperCase();
+      if (crew !== "A" && crew !== "B") continue;
+      const st = /night/i.test(String(r[iT] || "")) ? "N" : "D";
+      const mc = String(r[iM] || "").trim();
+      const prod = String(r[iP] || "").trim();
+      const hour = String(r[iH] || "").trim();
+      const fg = Number(r[iFG]) || 0;
+      const ngKg = Number(r[iNG]) || 0;
+      let setupKg = 0, rollKg = 0;
+      if (iJ > -1 && r[iJ]) {
+        try {
+          const arr = JSON.parse(r[iJ]);
+          (arr || []).forEach(function(x) {
+            const q = Number(x && x.qty) || 0;
+            const t = String(x && x.type || "").trim();
+            if (!q || !t) return;
+            if (/^setup/i.test(t)) setupKg += q;
+            if (/เปลี่ยนม้วน|roll change/i.test(t)) rollKg += q;
+            const sk = d.substring(0, 7) + "|" + crew + "|" + t;
+            sym[sk] = (sym[sk] || 0) + q;
+          });
+        } catch (e) {}
+      }
+      const k = d + "|" + st + "|" + mc + "|" + prod;
+      const o = ms[k] || (ms[k] = { d: d, st: st, mc: mc, p: prod, fg: 0, ng: 0, su: 0, rl: 0, A: 0, B: 0, ot: 0, n: 0 });
+      o.fg += fg; o.ng += ngKg; o.su += setupKg; o.rl += rollKg; o[crew]++; o.n++;
+      if (/^OT/i.test(hour) && fg > 0) o.ot = 1;
+      const sk2 = d + "|" + st;
+      if (/^OT/i.test(hour) && fg > 0) slot[sk2] = 1;
+      // ความตรงเวลาการลงยอด (คนลงยอด)
+      const who = String(r[iR] || "").trim();
+      if (who) {
+        const end = crewEvalSlotEndMs_(d, hour), ts = crewEvalTsMs_(r[iTs]);
+        const rk = who + "|" + crew + "|" + d.substring(0, 7);
+        const ro = rec[rk] || (rec[rk] = [who, crew, d.substring(0, 7), 0, 0, 0, 0]);
+        ro[3]++;
+        if (end && ts) {
+          const lagH = (ts - end) / 3600000;
+          if (lagH <= 1) ro[4]++;
+          if (lagH <= 4) ro[5]++;
+          if (lagH > 24) ro[6]++;
+        }
+      }
+    }
+    Object.keys(ms).forEach(function(k) {
+      const o = ms[k];
+      out.ms.push([o.d, o.st, o.mc, o.p, o.A >= o.B ? "A" : "B", Math.round(o.fg), +o.ng.toFixed(4), +o.su.toFixed(4), +o.rl.toFixed(4), o.ot, o.n]);
+    });
+    Object.keys(sym).forEach(function(k) { const p = k.split("|"); out.ngSym.push([p[0], p[1], p.slice(2).join("|"), +sym[k].toFixed(4)]); });
+    Object.keys(rec).forEach(function(k) { out.rec.push(rec[k]); });
+    out.slots = Object.keys(slot);
+  }
+
+  // ---- Machine_Check (AM) / Daily_Check (OK 1st part) ----
+  [["Machine_Check", "mc"], ["Daily_Check", "dc"]].forEach(function(pair) {
+    const rr = crewEvalSheetRows_(pair[0]);
+    if (!rr) return;
+    const c = crewEvalCols_(rr[0]);
+    for (let i = 1; i < rr.length; i++) {
+      const r = rr[i];
+      const d = normalizeAttendanceDate_(r[c("Shift_Date")]);
+      if (!inRange(d)) continue;
+      const st = /night/i.test(String(r[c("Shift")] || "")) ? "N" : "D";
+      out[pair[1]].push([d, st, String(r[c("Machine")] || "").trim(), String(r[c("Inspector")] || "").trim(),
+        String(r[c("Result")] || "").trim(), c("Entry_Type") > -1 ? String(r[c("Entry_Type")] || "") : (c("Check_Type") > -1 ? String(r[c("Check_Type")] || "") : "")]);
+    }
+  });
+
+  // ---- 5ส. หลังเลิกงาน ----
+  rows = crewEvalSheetRows_("FiveSEndLog");
+  if (rows) {
+    const c = crewEvalCols_(rows[0]);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const d = normalizeAttendanceDate_(r[c("Date")]);
+      if (!inRange(d)) continue;
+      out.fives.push([d, String(r[c("Shift")] || "").trim().toUpperCase(), String(r[c("DoneByName")] || r[c("DoneBy")] || "").trim(),
+        String(r[c("Status")] || "").trim(), r[c("Score")] === "" || r[c("Score")] == null ? null : Number(r[c("Score")])]);
+    }
+  }
+
+  // ---- PM (Maintenance_Log) ----
+  rows = crewEvalSheetRows_("Maintenance_Log");
+  if (rows) {
+    const c = crewEvalCols_(rows[0]);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const due = normalizeAttendanceDate_(r[c("Due_Date")]);
+      const done = normalizeAttendanceDate_(r[c("Done_Date")]) || normalizeAttendanceDate_(r[c("Closed_Date")]);
+      const ref = done || due;
+      if (!inRange(ref)) continue;
+      out.pm.push([String(r[c("Assigned_Shift")] || "").trim().toUpperCase(), String(r[c("Done_Shift")] || "").trim().toUpperCase(),
+        String(r[c("Status")] || "").trim(), String(r[c("Done_By")] || "").trim(), due, done, Number(r[c("Days_Diff")]) || 0, String(r[c("Machine")] || "").trim()]);
+    }
+  }
+
+  // ---- Downtime (Maintenance_Data) ----
+  rows = crewEvalSheetRows_("Maintenance_Data");
+  if (rows) {
+    const c = crewEvalCols_(rows[0]);
+    const tm = function(v) {
+      if (v instanceof Date) return v.getHours() * 60 + v.getMinutes();
+      const m = String(v || "").match(/(\d{1,2}):(\d{2})/);
+      return m ? (+m[1]) * 60 + (+m[2]) : -1;
+    };
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const d0 = normalizeAttendanceDate_(r[c("Date")]);
+      const s = tm(r[c("Start_Time")]), e = tm(r[c("End_Time")]);
+      if (!d0 || s < 0) continue;
+      const d1 = normalizeAttendanceDate_(r[c("End_Date")]) || d0;
+      const sMs = new Date(d0 + "T00:00:00").getTime() + s * 60000;
+      let eMs = e >= 0 ? new Date(d1 + "T00:00:00").getTime() + e * 60000 : 0;
+      if (eMs && eMs < sMs) eMs += 86400000;
+      // วันผลิต/กะ ของเวลาเริ่ม
+      let pd = d0, st = (s >= 480 && s < 1200) ? "D" : "N";
+      if (s < 480) { const t = new Date(sMs - 86400000); pd = Utilities.formatDate(t, "Asia/Bangkok", "yyyy-MM-dd"); }
+      if (!inRange(pd)) continue;
+      const mins = eMs ? Math.min(Math.round((eMs - sMs) / 60000), 24 * 60) : null;
+      out.dt.push([pd, st, String(r[c("Machine")] || "").trim(), String(r[c("Issue_Type")] || "").trim(), mins, String(r[c("Recorder")] || "").trim()]);
+    }
+  }
+
+  // ---- Sort_Log (คัดงาน) ----
+  rows = crewEvalSheetRows_("Sort_Log");
+  if (rows) {
+    const c = crewEvalCols_(rows[0]);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const ms0 = crewEvalTsMs_(r[c("Sorted_At")]);
+      if (!ms0) continue;
+      let t = new Date(ms0);
+      const d = Utilities.formatDate(new Date(ms0 - (t.getHours() < 8 ? 86400000 : 0)), "Asia/Bangkok", "yyyy-MM-dd");
+      if (!inRange(d)) continue;
+      out.sort.push([d, (t.getHours() >= 8 && t.getHours() < 20) ? "D" : "N", String(r[c("Sorter")] || "").trim(), String(r[c("Product")] || "").trim(),
+        String(r[c("Job_Qty")] || ""), String(r[c("FG_Sorted")] || ""), String(r[c("NG_Sorted")] || ""), r[c("Is_Resubmit")] === true]);
+    }
+  }
+
+  // ---- เข้างาน / OT (Attendance_JR, เฉพาะแผนกตาม APP_CONFIG.ATTENDANCE) ----
+  try {
+    const cfg = (APP_CONFIG && APP_CONFIG.ATTENDANCE) || {};
+    rows = crewEvalSheetRows_(String(cfg.SHEET || "Attendance_JR"));
+    if (rows) {
+      const c = crewEvalCols_(rows[0]);
+      const want = String(cfg.SUB_DEPARTMENT || "").replace(/\s+/g, "").toLowerCase();
+      const seen = {};
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (String(r[c("SubDepartment")] || "").replace(/\s+/g, "").toLowerCase() !== want) continue;
+        const d = normalizeAttendanceDate_(r[c("WorkDate")]);
+        if (!inRange(d)) continue;
+        const id = String(r[c("Username")] || "").trim();
+        const type = String(r[c("Type")] || "").trim().toLowerCase();
+        const key = d + "|" + id + "|" + type;
+        if (!id || seen[key]) continue;
+        seen[key] = 1;
+        out.att.push([d, id, String(r[c("Name")] || "").trim(), type, String(r[c("Position")] || "").trim()]);
+      }
+    }
+  } catch (e) {}
+
+  // ---- คะแนนหัวหน้าที่บันทึกไว้ ----
+  rows = crewEvalSheetRows_(CREW_EVAL_CONFIG.SHEET);
+  if (rows) {
+    const c = crewEvalCols_(rows[0]);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      out.evals.push({ year: String(r[c("Year")]), key: String(r[c("Person_Key")]), name: String(r[c("Name")] || ""), crew: String(r[c("Crew")] || ""),
+        scores: [1, 2, 3, 4, 5].map(function(n) { const v = r[c("C" + n)]; return v === "" || v == null ? null : Number(v); }),
+        note: String(r[c("Note")] || ""), by: String(r[c("Updated_By")] || ""), at: r[c("Updated_At")] instanceof Date ? r[c("Updated_At")].toISOString() : String(r[c("Updated_At")] || "") });
+    }
+  }
+  return out;
+}
+
+function saveCrewEval_(data) {
+  const role = crewEvalRoleOf_(data.username);
+  if (CREW_EVAL_CONFIG.EDIT_ROLES.indexOf(role) === -1) return { status: "error", message: "ไม่มีสิทธิ์บันทึกคะแนนประเมิน" };
+  const year = String(data.year || "").trim(), key = String(data.personKey || "").trim();
+  if (!/^\d{4}$/.test(year) || !key) return { status: "error", message: "ข้อมูลไม่ครบ (ปี / พนักงาน)" };
+  const scores = (data.scores || []).slice(0, 5).map(function(v) { const n = Number(v); return (v === "" || v == null || !(n >= 1 && n <= 5)) ? "" : Math.round(n); });
+  while (scores.length < 5) scores.push("");
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName(CREW_EVAL_CONFIG.SHEET);
+    const headers = ["Year", "Person_Key", "Name", "Crew", "C1", "C2", "C3", "C4", "C5", "Note", "Updated_By", "Updated_At"];
+    if (!sh) { sh = ss.insertSheet(CREW_EVAL_CONFIG.SHEET); sh.appendRow(headers); sh.setFrozenRows(1); }
+    const rows = sh.getDataRange().getValues();
+    const row = [year, key, String(data.name || ""), String(data.crew || ""), scores[0], scores[1], scores[2], scores[3], scores[4],
+      String(data.note || "").substring(0, 1000), String(data.username), new Date()];
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === year && String(rows[i][1]) === key) {
+        sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
+        return { status: "success", updated: true };
+      }
+    }
+    sh.appendRow(row);
+    return { status: "success", created: true };
   } finally {
     lock.releaseLock();
   }
