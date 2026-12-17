@@ -531,6 +531,11 @@ function applyPermissions() {
             btnWidgetMgr.classList.remove('hidden');
             btnWidgetMgr.style.display = 'flex';
         }
+        const btnCrewEval = document.getElementById('btn-crew-eval');
+        if (btnCrewEval) {
+            btnCrewEval.classList.remove('hidden');
+            btnCrewEval.style.display = 'flex';
+        }
     }
 
     // 3. เปิดแสดงเฉพาะปุ่มที่ได้รับสิทธิ์ แบบบังคับเปิดทะลุคลาส Tailwind
