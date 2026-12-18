@@ -444,6 +444,7 @@ html.tvp-open, html.tvp-open body { overflow: hidden !important; }
 .tvp:not(.tvp-awake) .tvp-controls { visibility: hidden; }
 .tvp-controls button { font: 600 1.7vh Kanit, sans-serif; color: #e2e8f0; background: rgba(15,21,30,.92); border: 1px solid rgba(148,163,184,.3); padding: .8vh 1.1vw; border-radius: 1vh; cursor: pointer; }
 .tvp-controls button:hover { border-color: var(--cu); color: #fff; }
+.tvp-controls button.on { background: #92400e; border-color: #f59e0b; color: #fff; }
 .tvp-controls button.exit { background: #b91c1c; border-color: #ef4444; color: #fff; }
 .tvp-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; background: #06080c; font-size: 2.6vh; color: var(--cu2); transition: opacity .6s; z-index: 3; }
 .tvp-loading.hide { opacity: 0; pointer-events: none; }
