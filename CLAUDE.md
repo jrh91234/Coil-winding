@@ -31,7 +31,7 @@ Read `.ai/PROJECT_CONTEXT.md` for full project structure, rules, and data flow.
 | Print/CSV export | `js/report/export.js` |
 | Widget manager | `js/report/widgets.js` |
 | Dashboard loader | `js/report/dashboard.js` |
-| TV ยอดผลิต (จอหน้าไลน์) | `js/report/tv-production.js` |
+| TV ยอดผลิต (จอหน้าไลน์) | `js/report/tv-production.js` (สลับกับสไลด์กะ A/B ทุก 5 นาที: `CrewEval.tvShow` ใน crew-eval.js) |
 | เปรียบเทียบกะ A/B + ตัดเกรดพนักงาน | `js/report/crew-eval.js` (backend `GET_CREW_EVAL`/`SAVE_CREW_EVAL`) |
 | Parts tracking | `js/parts.js` |
 | Daily Check (OK 1st Part) | `js/dailycheck.js` |

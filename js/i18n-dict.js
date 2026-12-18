@@ -7540,6 +7540,26 @@ window.I18N_DICT = {
 "⛶ Fullscreen",
 "⛶ 全屏"
 ],
+"🔁 สลับหน้า": [
+"🔁 Switch page",
+"🔁 切换页面"
+],
+"ตัวชี้วัด (สะสมทั้งปี)": [
+"Metric (year to date)",
+"指标（年度累计）"
+],
+"ผลผลิต (PI) รายเดือน": [
+"Productivity (PI) by month",
+"每月生产率 (PI)"
+],
+"ยอดเฉลี่ยต่อเครื่อง-กะ": [
+"Avg output per machine-shift",
+"每台机器每班平均产量"
+],
+"ลงยอดภายใน 1 ชม.": [
+"Logged within 1 hr",
+"1小时内录入"
+],
 "⟳ รีเฟรชตอนนี้": [
 "⟳ Refresh now",
 "⟳ 立即刷新"

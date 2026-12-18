@@ -7652,7 +7652,10 @@ function crewEvalSlotEndMs_(ymd, label) {
 
 function getCrewEvalData_(data) {
   const role = crewEvalRoleOf_(data.username);
-  if (CREW_EVAL_CONFIG.VIEW_ROLES.indexOf(role) === -1) {
+  // teamOnly = จอ TV หน้าไลน์: ผู้ใช้ที่มีในชีต Users ทุก Role ดูได้ แต่ตัดชื่อคน/ข้อมูลรายบุคคลออกทั้งหมด
+  const teamOnly = data.teamOnly === true;
+  if (teamOnly && !role) return { status: "error", message: "กรุณาเข้าสู่ระบบก่อน" };
+  if (!teamOnly && CREW_EVAL_CONFIG.VIEW_ROLES.indexOf(role) === -1) {
     return { status: "error", message: "เฉพาะผู้มีสิทธิ์ (" + CREW_EVAL_CONFIG.VIEW_ROLES.join(", ") + ") เท่านั้นที่ดูการประเมินพนักงานได้" };
   }
   const range = parseReportDateRange_({ start: data.start, end: data.end });
@@ -7855,6 +7858,18 @@ function getCrewEvalData_(data) {
         scores: [1, 2, 3, 4, 5].map(function(n) { const v = r[c("C" + n)]; return v === "" || v == null ? null : Number(v); }),
         note: String(r[c("Note")] || ""), by: String(r[c("Updated_By")] || ""), at: r[c("Updated_At")] instanceof Date ? r[c("Updated_At")].toISOString() : String(r[c("Updated_At")] || "") });
     }
+  }
+  if (teamOnly) {
+    out.teamOnly = true; out.canEdit = false;
+    out.users = []; out.sort = []; out.att = []; out.evals = [];
+    const byCrew = {};
+    out.rec.forEach(function(r) { const k = r[1] + "|" + r[2]; const o = byCrew[k] || (byCrew[k] = ["", r[1], r[2], 0, 0, 0, 0]); for (let i = 3; i < 7; i++) o[i] += r[i]; });
+    out.rec = Object.keys(byCrew).map(function(k) { return byCrew[k]; });
+    out.mc.forEach(function(r) { r[3] = ""; });
+    out.dc.forEach(function(r) { r[3] = ""; });
+    out.fives.forEach(function(r) { r[2] = ""; });
+    out.pm.forEach(function(r) { r[3] = ""; });
+    out.dt.forEach(function(r) { r[5] = ""; });
   }
   return out;
 }

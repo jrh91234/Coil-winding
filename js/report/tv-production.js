@@ -20,6 +20,11 @@
     let root = null, chart = null, refreshTimer = null, tickTimer = null, idleTimer = null;
     let nextRefreshAt = 0, lastData = null, lastOkAt = null, loading = false, wakeLock = null;
     const shown = {}; // ค่าที่แสดงอยู่ (ใช้ทำ animation นับเลขขึ้น)
+    // 🔁 สลับหน้า: ลงยอด ⇄ เปรียบเทียบกะ A/B (js/report/crew-eval.js → CrewEval.tvShow) ทุก 5 นาที
+    // ?rotate=0 ปิดการสลับ · ?rotate=N สลับทุก N นาที
+    let ROTATE_MS = 5 * 60 * 1000;
+    try { const q = new URLSearchParams(location.search).get('rotate'); if (q !== null && q !== '' && isFinite(+q)) ROTATE_MS = Math.max(0, +q) * 60 * 1000; } catch (e) {}
+    let view = 'prod', nextSwapAt = 0, swapping = false;
     // โหมดเบา (lite) สำหรับทีวี/กล่องที่สเปกต่ำ: ปิดแอนิเมชันทั้งหมด, แถบข่าวเปลี่ยนทีละข้อความแทนการวิ่ง
     // ?lite=1 บังคับเปิด · ?lite=0 บังคับปิด · ไม่ระบุ = วัด FPS ช่วงแรกแล้วเปิดเองถ้าต่ำกว่า 40
     let lite = false, liteForced = null, tickerItems = [], tickerIdx = 0, tickerFlipTimer = null;
@@ -182,7 +187,9 @@
 
           <footer class="tvp-ticker"><div class="tvp-ticker-tag">⚡ LIVE FEED</div><div class="tvp-ticker-track"><div class="tvp-ticker-inner" id="tvp-ticker">กำลังโหลดข้อมูล...</div></div></footer>
         </div>
+        <div class="tvp-crew" id="tvp-crew" hidden></div>
         <div class="tvp-controls">
+          <button type="button" data-act="swap">🔁 สลับหน้า</button>
           <button type="button" data-act="fs">⛶ เต็มจอ</button>
           <button type="button" data-act="lite">🐢 โหมดเบา</button>
           <button type="button" data-act="refresh">⟳ รีเฟรชตอนนี้</button>
@@ -194,6 +201,7 @@
         root.querySelector('.tvp-controls').addEventListener('click', (e) => {
             const act = e.target && e.target.getAttribute('data-act');
             if (act === 'fs') enterFullscreen();
+            else if (act === 'swap') swapView();
             else if (act === 'refresh') refresh();
             else if (act === 'lite') setLite(!lite, true);
             else if (act === 'exit') window.stopTVProduction();
@@ -766,8 +774,33 @@
         ring.style.strokeDasharray = `${circ * (left / REFRESH_MS)} ${circ}`;
 
         if (!loading && Date.now() >= nextRefreshAt) refresh();
+        if (view === 'crew') {
+            const cl = root.querySelector('[data-tvc-clock]');
+            if (cl) cl.innerHTML = `${hh}:${mm}<small>:${ss}</small>`;
+            const nx = root.querySelector('[data-tvc-next]');
+            if (nx) { const s2 = Math.max(0, Math.ceil((nextSwapAt - Date.now()) / 1000)); nx.textContent = ROTATE_MS ? `กลับหน้าลงยอดใน ${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}` : ''; }
+        }
+        if (ROTATE_MS && !swapping && Date.now() >= nextSwapAt) swapView();
         // ข้ามรอบวันทำงาน (08:00) → ดึงข้อมูลวันใหม่ทันที
         if (lastData && lastData.__day !== viewDay() && !loading) refresh();
+    }
+
+    // ---------- สลับหน้า ลงยอด ⇄ กะ A/B ----------
+    async function swapView() {
+        if (!root || swapping) return;
+        swapping = true;
+        const layer = $('#tvp-crew');
+        try {
+            if (view === 'prod') {
+                // ถ้าโหลดข้อมูลกะไม่ได้ (เน็ตหลุด/ไม่มีข้อมูล) → อยู่หน้าลงยอดต่อ แล้วลองใหม่รอบหน้า
+                const ok = !!(window.CrewEval && typeof window.CrewEval.tvShow === 'function') && await window.CrewEval.tvShow(layer);
+                if (ok && root) { layer.hidden = false; view = 'crew'; }
+            } else {
+                layer.hidden = true; view = 'prod';
+            }
+        } catch (e) { console.warn('TV swap', e); if (layer) layer.hidden = true; view = 'prod'; }
+        nextSwapAt = Date.now() + (ROTATE_MS || 5 * 60 * 1000);
+        swapping = false;
     }
 
     // ---------------- เปิด / ปิด ----------------
@@ -780,6 +813,7 @@
         keepAwake();
         // ไม่โชว์ปุ่มตอนเริ่ม — ทีวีเปิดโชว์อย่างเดียว ปุ่มจะขึ้นเฉพาะตอนขยับเมาส์/แตะจอ/กดปุ่ม แล้วหายเองใน 3.5 วินาที
         nextRefreshAt = 0;
+        view = 'prod'; swapping = false; nextSwapAt = Date.now() + ROTATE_MS;
         // แสดงข้อมูลชุดเดิมทันทีถ้ามี (เช่นเปิดซ้ำ) แล้วค่อยดึงใหม่
         if (lastData && lastData.__day === viewDay()) { render(lastData); $('#tvp-loading').classList.add('hide'); }
         if (liteForced !== null) lite = liteForced;
@@ -805,6 +839,7 @@
         window.removeEventListener('resize', onResize);
         if (chart) { chart.destroy(); chart = null; }
         if (root) { root.remove(); root = null; }
+        view = 'prod';
         Object.keys(shown).forEach(k => delete shown[k]);
         document.documentElement.classList.remove('tvp-open');
         try { if (wakeLock) wakeLock.release(); } catch (e) {}
