@@ -7540,6 +7540,18 @@ window.I18N_DICT = {
 "⛶ Fullscreen",
 "⛶ 全屏"
 ],
+"⏸ ปิดการสลับ": [
+"⏸ Stop auto-switch",
+"⏸ 停止自动切换"
+],
+"▶ เปิดการสลับ": [
+"▶ Start auto-switch",
+"▶ 开启自动切换"
+],
+"⏸ หยุดสลับหน้าอัตโนมัติ": [
+"⏸ Auto-switch stopped",
+"⏸ 已停止自动切换"
+],
 "🔁 สลับหน้า": [
 "🔁 Switch page",
 "🔁 切换页面"

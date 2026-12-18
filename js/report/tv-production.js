@@ -25,6 +25,10 @@
     let ROTATE_MS = 5 * 60 * 1000;
     try { const q = new URLSearchParams(location.search).get('rotate'); if (q !== null && q !== '' && isFinite(+q)) ROTATE_MS = Math.max(0, +q) * 60 * 1000; } catch (e) {}
     let view = 'prod', nextSwapAt = 0, swapping = false;
+    // ปุ่ม ⏸ ปิดการสลับ / ▶ เปิดการสลับ — จำไว้ในเครื่อง (localStorage cwm_tv_rotate) · ?rotate=0 ก็ปิดเหมือนกัน
+    let rotateOn = ROTATE_MS > 0;
+    try { if (localStorage.getItem('cwm_tv_rotate') === '0') rotateOn = false; } catch (e) {}
+    if (!ROTATE_MS) ROTATE_MS = 5 * 60 * 1000;
     // โหมดเบา (lite) สำหรับทีวี/กล่องที่สเปกต่ำ: ปิดแอนิเมชันทั้งหมด, แถบข่าวเปลี่ยนทีละข้อความแทนการวิ่ง
     // ?lite=1 บังคับเปิด · ?lite=0 บังคับปิด · ไม่ระบุ = วัด FPS ช่วงแรกแล้วเปิดเองถ้าต่ำกว่า 40
     let lite = false, liteForced = null, tickerItems = [], tickerIdx = 0, tickerFlipTimer = null;
@@ -189,6 +193,7 @@
         </div>
         <div class="tvp-crew" id="tvp-crew" hidden></div>
         <div class="tvp-controls">
+          <button type="button" data-act="rotate"></button>
           <button type="button" data-act="swap">🔁 สลับหน้า</button>
           <button type="button" data-act="fs">⛶ เต็มจอ</button>
           <button type="button" data-act="lite">🐢 โหมดเบา</button>
@@ -202,6 +207,7 @@
             const act = e.target && e.target.getAttribute('data-act');
             if (act === 'fs') enterFullscreen();
             else if (act === 'swap') swapView();
+            else if (act === 'rotate') setRotate(!rotateOn, true);
             else if (act === 'refresh') refresh();
             else if (act === 'lite') setLite(!lite, true);
             else if (act === 'exit') window.stopTVProduction();
@@ -778,9 +784,9 @@
             const cl = root.querySelector('[data-tvc-clock]');
             if (cl) cl.innerHTML = `${hh}:${mm}<small>:${ss}</small>`;
             const nx = root.querySelector('[data-tvc-next]');
-            if (nx) { const s2 = Math.max(0, Math.ceil((nextSwapAt - Date.now()) / 1000)); nx.textContent = ROTATE_MS ? `กลับหน้าลงยอดใน ${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}` : ''; }
+            if (nx) { const s2 = Math.max(0, Math.ceil((nextSwapAt - Date.now()) / 1000)); nx.textContent = !rotateOn ? '⏸ หยุดสลับหน้าอัตโนมัติ' : `กลับหน้าลงยอดใน ${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; }
         }
-        if (ROTATE_MS && !swapping && Date.now() >= nextSwapAt) swapView();
+        if (rotateOn && !swapping && Date.now() >= nextSwapAt) swapView();
         // ข้ามรอบวันทำงาน (08:00) → ดึงข้อมูลวันใหม่ทันที
         if (lastData && lastData.__day !== viewDay() && !loading) refresh();
     }
@@ -799,8 +805,16 @@
                 layer.hidden = true; view = 'prod';
             }
         } catch (e) { console.warn('TV swap', e); if (layer) layer.hidden = true; view = 'prod'; }
-        nextSwapAt = Date.now() + (ROTATE_MS || 5 * 60 * 1000);
+        nextSwapAt = Date.now() + ROTATE_MS;
         swapping = false;
+    }
+
+    function setRotate(on, remember) {
+        rotateOn = !!on;
+        if (remember) try { localStorage.setItem('cwm_tv_rotate', rotateOn ? '1' : '0'); } catch (e) {}
+        nextSwapAt = Date.now() + ROTATE_MS;
+        const b = root && root.querySelector('[data-act="rotate"]');
+        if (b) { b.textContent = rotateOn ? '⏸ ปิดการสลับ' : '▶ เปิดการสลับ'; b.classList.toggle('on', !rotateOn); }
     }
 
     // ---------------- เปิด / ปิด ----------------
@@ -813,7 +827,7 @@
         keepAwake();
         // ไม่โชว์ปุ่มตอนเริ่ม — ทีวีเปิดโชว์อย่างเดียว ปุ่มจะขึ้นเฉพาะตอนขยับเมาส์/แตะจอ/กดปุ่ม แล้วหายเองใน 3.5 วินาที
         nextRefreshAt = 0;
-        view = 'prod'; swapping = false; nextSwapAt = Date.now() + ROTATE_MS;
+        view = 'prod'; swapping = false; setRotate(rotateOn);
         // แสดงข้อมูลชุดเดิมทันทีถ้ามี (เช่นเปิดซ้ำ) แล้วค่อยดึงใหม่
         if (lastData && lastData.__day === viewDay()) { render(lastData); $('#tvp-loading').classList.add('hide'); }
         if (liteForced !== null) lite = liteForced;
