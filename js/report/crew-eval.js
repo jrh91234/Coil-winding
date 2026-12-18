@@ -422,6 +422,117 @@
     CE.tokensOf = tokensOf;
 
     // =====================================================================
+    // 📺 สไลด์ TV (ใช้ใน js/report/tv-production.js สลับกับหน้าลงยอด)
+    // - ข้อมูลระดับทีมเท่านั้น (GET_CREW_EVAL teamOnly: ไม่มีชื่อคน/เกรดรายคน) ช่วง 1 ม.ค. ปีนี้ → วันนี้
+    // - ดึงใหม่ทุก 30 นาที (ข้อมูลทั้งปีเปลี่ยนช้า) · ไม่มีแอนิเมชัน (ทีวีสเปกต่ำ)
+    // =====================================================================
+    const TV_COLOR = { A: '#818cf8', B: '#fb923c' };
+    let tvCache = null, tvCharts = [], tvLoading = null;
+    async function tvLoad() {
+        if (tvCache && Date.now() - tvCache.at < 30 * 60 * 1000) return tvCache.res;
+        if (tvLoading) return tvLoading;
+        tvLoading = (async () => {
+            const now = new Date(), p2 = n => String(n).padStart(2, '0');
+            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'GET_CREW_EVAL', teamOnly: true, username: window.currentUser && window.currentUser.username, start: now.getFullYear() + '-01-01', end: `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}` }) });
+            const j = await r.json();
+            if (j.status !== 'success') throw new Error(j.message || 'load failed');
+            const res = CE.compute(j, loadSettings());
+            tvCache = { at: Date.now(), res };
+            return res;
+        })();
+        try { return await tvLoading; } finally { tvLoading = null; }
+    }
+    function tvTeam(res, c) {
+        const t = res.teamScore[c], W = res.settings.weights;
+        let ws = 0, s = 0;
+        ['T1', 'T2', 'T3', 'T4'].forEach(k => { if (t[k] != null) { ws += +W[k] || 0; s += (+W[k] || 0) * t[k]; } });
+        return ws ? s / ws : null;
+    }
+    // คืน true ถ้าแสดงได้ (ให้ tv-production สลับมาหน้านี้) · false = ข้ามรอบนี้
+    CE.tvShow = async function (host) {
+        if (!host) return false;
+        let res;
+        try { res = await tvLoad(); } catch (e) { console.warn('crew TV', e); return false; }
+        if (!res || !res.ms.length) return false;
+        tvCharts.forEach(c => { try { c.destroy(); } catch (e) {} }); tvCharts = [];
+        const A = res.total.A, B = res.total.B;
+        const sA = tvTeam(res, 'A'), sB = tvTeam(res, 'B');
+        const win = (sA != null && sB != null) ? (sA >= sB ? 'A' : 'B') : null;
+        const cov = (o, c) => o[c].run ? o[c].ok / o[c].run : null;
+        const recP = (c, k) => res.recCrew[c].n ? res.recCrew[c][k] / res.recCrew[c].n : null;
+        const months = Object.keys(res.byMonth).sort();
+        const curM = months[months.length - 1];
+        const cm = curM ? res.byMonth[curM] : null;
+        let winsA = 0, winsB = 0;
+        months.forEach(m => { const o = res.byMonth[m]; if (o.A.pi != null && o.B.pi != null) (o.A.pi >= o.B.pi ? winsA++ : winsB++); });
+        const rows = [
+            ['ผลผลิต (PI)', 'เทียบรุ่น/กะ/OT เดียวกัน', A.pi, B.pi, v => v.toFixed(3), 'high'],
+            ['ยอดเฉลี่ยต่อเครื่อง-กะ', 'ชิ้น', A.perMs, B.perMs, v => fmt(v), 'high'],
+            ['NG %', 'ไม่รวมเปลี่ยนม้วน', A.ngPctX, B.ngPctX, v => pct(v, 2), 'low'],
+            ['ตรวจเครื่อง AM ครบ', '', cov(res.mcCov, 'A'), cov(res.mcCov, 'B'), v => pct(v, 1), 'high'],
+            ['ตรวจ OK 1st Part ครบ', '', cov(res.dcCov, 'A'), cov(res.dcCov, 'B'), v => pct(v, 1), 'high'],
+            ['5ส. ทำครบตามวัน', '', res.fives.A.completion, res.fives.B.completion, v => pct(v, 0), 'high'],
+            ['PM ตรงรอบ', `ขาด A ${res.pm.A.missed} · B ${res.pm.B.missed}`, res.pm.A.onTime, res.pm.B.onTime, v => pct(v, 0), 'high'],
+            ['ลงยอดภายใน 1 ชม.', '', recP('A', 'on1'), recP('B', 'on1'), v => pct(v, 0), 'high']
+        ];
+        const score = { A: 0, B: 0 };
+        const rowHtml = rows.map(([l, sub, a, b, f, better]) => {
+            let wa = false, wb = false;
+            if (a != null && b != null && isFinite(a) && isFinite(b) && f(a) !== f(b)) { wa = better === 'high' ? a > b : a < b; wb = !wa; }
+            if (wa) score.A++; if (wb) score.B++;
+            const cell = (v, w, c) => `<div class="tvc-v ${w ? 'win' : ''}" style="${w ? `--wc:${TV_COLOR[c]}` : ''}">${w ? '<i>🏆</i>' : ''}${v == null || !isFinite(v) ? '–' : f(v)}</div>`;
+            return `<div class="tvc-row"><div class="tvc-l">${l}${sub ? `<small>${sub}</small>` : ''}</div>${cell(a, wa, 'A')}${cell(b, wb, 'B')}</div>`;
+        }).join('');
+        const team = c => {
+            const t = res.teamScore[c], v = c === 'A' ? sA : sB;
+            const bar = (k, l) => `<div class="tvc-sb"><span>${l}</span><div><i style="width:${Math.max(0, Math.min(100, t[k] || 0))}%;background:${TV_COLOR[c]}"></i></div><b>${t[k] == null ? '–' : t[k].toFixed(0)}</b></div>`;
+            return `<div class="tvc-team ${win === c ? 'lead' : ''}" style="--tc:${TV_COLOR[c]}">
+                <div class="tvc-team-h"><span>กะ ${c}</span>${win === c ? '<em>👑 นำอยู่</em>' : ''}</div>
+                <div class="tvc-score">${v == null ? '–' : v.toFixed(1)}<small>/100</small></div>
+                <div class="tvc-sub">ชนะ ${score[c]} จาก ${rows.length} ตัวชี้วัด · ชนะ PI ${c === 'A' ? winsA : winsB} เดือน</div>
+                ${bar('T1', 'ผลผลิต')}${bar('T2', 'คุณภาพ')}${bar('T3', 'ตรวจเครื่อง')}${bar('T4', 'PM')}
+            </div>`;
+        };
+        const mon = cm ? `<div class="tvc-month"><div class="tvc-mh">เดือนนี้ · ${monthLabel(curM)}</div>
+            <div class="tvc-mg"><div></div><div style="color:${TV_COLOR.A}">A</div><div style="color:${TV_COLOR.B}">B</div>
+            <div class="l">PI</div><div class="${cm.A.pi >= cm.B.pi ? 'w' : ''}">${cm.A.pi == null ? '–' : cm.A.pi.toFixed(3)}</div><div class="${cm.B.pi > cm.A.pi ? 'w' : ''}">${cm.B.pi == null ? '–' : cm.B.pi.toFixed(3)}</div>
+            <div class="l">NG %</div><div class="${cm.A.ngPctX <= cm.B.ngPctX ? 'w' : ''}">${pct(cm.A.ngPctX, 2)}</div><div class="${cm.B.ngPctX < cm.A.ngPctX ? 'w' : ''}">${pct(cm.B.ngPctX, 2)}</div>
+            <div class="l">FG</div><div>${fmt(cm.A.fg / 1000)}k</div><div>${fmt(cm.B.fg / 1000)}k</div></div></div>` : '';
+        const r = res.range || {};
+        host.innerHTML = `<div class="tvc">
+            <div class="tvc-head">
+                <div><div class="tvp-kicker">CWM · SHIFT BATTLE ${String(r.start || '').slice(0, 4)}</div><div class="tvp-title">กะ A <span>VS</span> กะ B</div>
+                    <div class="tvc-range">สะสมตั้งแต่ ${esc(r.start)} ถึง ${esc(r.end)} · เทียบแบบปรับรุ่น / กะเช้า-ดึก / OT ให้เท่ากันแล้ว</div></div>
+                <div class="tvc-head-r"><div class="tvc-next" data-tvc-next>กลับหน้าลงยอดใน –:––</div><div class="tvp-clock"><div data-tvc-clock>--:--</div></div></div>
+            </div>
+            <div class="tvc-body">
+                <div class="tvc-teams">${team('A')}${team('B')}</div>
+                <div class="tvc-card tvc-table">
+                    <div class="tvc-row tvc-th"><div class="tvc-l">ตัวชี้วัด (สะสมทั้งปี)</div><div class="tvc-v" style="color:${TV_COLOR.A}">กะ A</div><div class="tvc-v" style="color:${TV_COLOR.B}">กะ B</div></div>
+                    ${rowHtml}
+                </div>
+                <div class="tvc-side">
+                    <div class="tvc-card tvc-chart"><div class="tvc-ct">ผลผลิต (PI) รายเดือน</div><div class="tvc-cw"><canvas data-tvc="pi"></canvas></div></div>
+                    <div class="tvc-card">${mon}</div>
+                </div>
+            </div>
+        </div>`;
+        if (typeof Chart !== 'undefined') {
+            const el = host.querySelector('[data-tvc="pi"]');
+            tvCharts.push(new Chart(el.getContext('2d'), {
+                type: 'line',
+                data: { labels: months.map(monthLabel), datasets: ['A', 'B'].map(c => ({ label: 'กะ ' + c, data: months.map(m => res.byMonth[m][c].pi), borderColor: TV_COLOR[c], backgroundColor: TV_COLOR[c], borderWidth: 4, pointRadius: 4, tension: .3, spanGaps: true })) },
+                options: {
+                    responsive: true, maintainAspectRatio: false, animation: false,
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 18 } } }, datalabels: { display: false } },
+                    scales: { x: { ticks: { color: '#94a3b8', font: { size: 16 } }, grid: { color: 'rgba(148,163,184,.1)' } }, y: { ticks: { color: '#94a3b8', font: { size: 16 } }, grid: { color: 'rgba(148,163,184,.1)' } } }
+                }
+            }));
+        }
+        return true;
+    };
+
+    // =====================================================================
     // UI
     // =====================================================================
     let root = null, raw = null, res = null, charts = [], tab = 'overview', loading = false;
