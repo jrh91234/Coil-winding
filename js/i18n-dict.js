@@ -372,6 +372,14 @@ window.I18N_DICT = {
 "Quantity must be a whole number from 1 to 50",
 "数量必须是 1–50 的整数"
 ],
+"ตัวย่อรหัส": [
+"ID prefix",
+"编号前缀"
+],
+"ตัวย่อรหัสต้องเป็น A-Z หรือ 0-9 ไม่เกิน 6 ตัว": [
+"ID prefix must be A-Z or 0-9, up to 6 characters",
+"编号前缀须为 A-Z 或 0-9，最多 6 位"
+],
 "+ เพิ่มอะไหล่": [
 "+ Add part",
 "+ 添加备件"

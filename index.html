@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
 
     <!-- 🌐 เปลี่ยนภาษา ไทย / English / 中文 -->
-    <script src="js/i18n-dict.js?v=1.8"></script>
+    <script src="js/i18n-dict.js?v=1.9"></script>
     <script src="js/i18n.js?v=1.3"></script>
     
     <!-- เพิ่มไลบรารีเวลา Flatpickr -->
@@ -1819,8 +1819,16 @@
                 <form id="parts-form" class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <input type="hidden" id="parts-edit-id">
                     <div>
-                        <label class="block text-xs font-bold text-gray-600 mb-0.5">ชื่ออะไหล่ *</label>
-                        <input type="text" id="parts-name" required class="w-full p-2 border rounded text-sm" placeholder="เช่น Guide Roller">
+                        <div class="flex gap-2">
+                            <div class="flex-1 min-w-0">
+                                <label class="block text-xs font-bold text-gray-600 mb-0.5">ชื่ออะไหล่ *</label>
+                                <input type="text" id="parts-name" required class="w-full p-2 border rounded text-sm" placeholder="เช่น Guide Roller">
+                            </div>
+                            <div id="parts-prefix-wrap" class="w-20 shrink-0">
+                                <label for="parts-prefix" class="block text-xs font-bold text-gray-600 mb-0.5 whitespace-nowrap">ตัวย่อรหัส</label>
+                                <input type="text" id="parts-prefix" class="w-full p-2 border rounded text-sm text-center font-mono uppercase" placeholder="SDR" maxlength="6" pattern="[A-Za-z][A-Za-z0-9]{0,5}" title="A-Z, 0-9 (1–6)" autocomplete="off">
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-600 mb-0.5">หมวดหมู่</label>
@@ -2343,7 +2351,7 @@
     <script src="js/dailycheck.js?v=1.0"></script>
     <script src="js/machinecheck.js?v=1.4"></script>
     <script src="js/fives.js?v=1.4"></script>
-    <script src="js/parts.js?v=5.6"></script>
+    <script src="js/parts.js?v=5.7"></script>
     <script src="js/inbox.js?v=2.8"></script>
     <script src="js/tabs.js?v=1.2"></script>
     <script src="js/cost.js?v=1.2"></script>
