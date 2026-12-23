@@ -93,6 +93,7 @@
   - ถ้าแถวเก่าไม่มีค่า ระบบ fallback ไปอ่าน `[พบที่: ...]` ใน Remark เหมือนเดิม
 - Backend: `getSortingByJobOrder_(opts)` รวมยอด Sorting ต่อ Job Order — **กันซ้ำด้วย `Job_ID` (1 งานนับครั้งเดียว)**
   - `Pending`/`Rejected` → `pendingPcs` (รอคัด) · `Wait QC` → `waitQcPcs` (คัดแล้วรอ QC) · `Completed` → เก็บอ้างอิงเท่านั้น (ยอดอยู่ในแถว SORT- แล้ว)
+  - `Deleted` (ลบจากหน้างานรอ Sort ผ่าน `DELETE_SORTING`, เฉพาะงาน `Pending`) → ไม่นับที่ไหนเลย แถวยังอยู่ในชีตพร้อม `Deleted_By`/`Deleted_Date`/`Delete_Reason`; โค้ดใหม่ที่อ่าน Sorting_Data ต้องข้ามสถานะนี้
   - งานที่ยังไม่ผูกเลข Job Order รวมไว้ที่คีย์ `__NO_JO__`
 - Backend: `summarizeJobOrderQty_(act, sort)` — สูตรกลาง (ห้ามคำนวณซ้ำที่อื่น) **ยึด "ขั้นตอนที่พบของเสีย"**:
   - พบ**ระหว่างผลิต** → ยังไม่เคยบันทึกเป็น FG หรือ NG → ยอดรอคัดเป็นก้อนใหม่ ไม่หักจากที่ไหน
