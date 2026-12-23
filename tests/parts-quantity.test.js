@@ -71,3 +71,25 @@ test('same requestId is not added twice; busy lock writes nothing', () => {
 test('name with regex characters works', () => {
   assert.deepEqual(env(['B(-004'], []).save({ part: { Part_Name: 'Bearing (6204)' }, quantity: 2 }).partIds, ['B(-005', 'B(-006']);
 });
+
+test('custom prefix sets the ID and continues its own numbering', () => {
+  const e = env(['SD-004', 'SC-048'], ['SDR-002']);
+  const p = { Part_Name: 'Retractable Spindle 25/32 A' };
+  assert.deepEqual(e.save({ part: p, prefix: 'sdr', quantity: 2 }).partIds, ['SDR-003', 'SDR-004']);
+  assert.equal(e.save({ part: p, prefix: 'SD' }).partId, 'SD-005');
+  assert.equal(e.save({ part: p, prefix: 'S-D' }).status, 'error');
+  assert.equal(e.rows.length, 6);
+});
+
+test('suggested prefix: agreed codes, existing name first, else initials', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'js', 'parts.js'), 'utf8');
+  const code = js.slice(js.indexOf('const PART_PREFIX_RULES'), js.indexOf('let partPrefixTouched'));
+  const ctx = vm.createContext({ window: {}, partsCache: [{ Part_ID: 'SC-046', Part_Name: 'Stopper cutter' }, { Part_ID: 'SC-001', Part_Name: 'Stripper Cutter' }] });
+  vm.runInContext(code, ctx);
+  for (const [name, want] of [
+    ['Body fixed tool PF250 Type / K05', 'BF'], ['Cutter PF-250 25/32A Type/K03', 'CT'],
+    ['Bending tool for front leg PF250 Type / K04', 'BT'], ['Spindle 25-32A.', 'SD'],
+    ['Retractable Spindle 25/32 A', 'SDR'], ['Spindle 16A. Retractable', 'SDR'],
+    ['stripper cutter', 'SC'], ['Stopper cutter', 'SC'], ['Guide Roller', 'GR'], ['ตัวดันขาสั้น', ''],
+  ]) assert.equal(ctx.window.suggestPartPrefix(name), want, name);
+});

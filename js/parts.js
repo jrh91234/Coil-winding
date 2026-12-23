@@ -273,6 +273,33 @@ function renderPartsTable() {
 // ฟอร์มเพิ่ม/แก้ไขอะไหล่
 // คำขอเพิ่มที่ยังไม่รู้ผล (เน็ตหลุด) — กดซ้ำด้วยข้อมูลเดิมจะใช้ requestId เดิม กันเพิ่มซ้ำ
 let pendingPartAdd = null;
+
+// ตัวย่อรหัสอะไหล่ (Part_ID = ตัวย่อ-เลขรัน) — ชื่อที่มีอยู่แล้วใช้ตัวย่อเดิม > ตัวย่อที่ตกลงกัน > อักษรแรกของแต่ละคำ
+const PART_PREFIX_RULES = [
+    [/body\s*fixed/i, 'BF'],
+    [/bending\s*tool/i, 'BT'],
+    [/spindle.*retract|retract.*spindle/i, 'SDR'],
+    [/^(?!.*peeling).*spindle/i, 'SD'],
+    [/^(?!.*(stripper|stopper)).*cutter/i, 'CT']
+];
+window.suggestPartPrefix = function(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return '';
+    const same = partsCache.find(p => String(p.Part_Name || '').trim().toLowerCase() === clean.toLowerCase());
+    const used = same && String(same.Part_ID).match(/^([A-Z][A-Z0-9]{0,5})-/);
+    if (used) return used[1];
+    const rule = PART_PREFIX_RULES.find(r => r[0].test(clean));
+    if (rule) return rule[1];
+    return clean.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).map(w => w[0].toUpperCase()).join('').slice(0, 3);
+};
+let partPrefixTouched = false; // ผู้ใช้พิมพ์ตัวย่อเอง = ไม่เติมทับ
+document.getElementById('parts-name').addEventListener('input', function() {
+    if (!partPrefixTouched) document.getElementById('parts-prefix').value = window.suggestPartPrefix(this.value);
+});
+document.getElementById('parts-prefix').addEventListener('input', function() {
+    partPrefixTouched = this.value.trim() !== '';
+});
+
 document.getElementById('parts-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const btn = document.getElementById('btn-save-part');
@@ -300,6 +327,7 @@ document.getElementById('parts-form').addEventListener('submit', async function(
     const qty = editId ? 1 : (parseInt(document.getElementById('parts-qty').value, 10) || 1);
     if (!editId) {
         payload.quantity = qty;
+        payload.prefix = document.getElementById('parts-prefix').value.trim().toUpperCase();
         const key = JSON.stringify(payload);
         if (!pendingPartAdd || pendingPartAdd.key !== key) {
             pendingPartAdd = { key: key, id: Date.now() + '-' + Math.random().toString(36).slice(2, 10) };
@@ -346,6 +374,8 @@ window.editPart = function(partId) {
     if (ci) ci.value = p.Check_Interval_Shots || '';
     document.getElementById('parts-qty').value = 1;
     document.getElementById('parts-qty-wrap').classList.add('hidden'); // แก้ไข = ทีละชิ้น
+    document.getElementById('parts-prefix').value = '';
+    document.getElementById('parts-prefix-wrap').classList.add('hidden'); // รหัสเดิมไม่เปลี่ยน (ผูกกับประวัติ)
     document.getElementById('btn-save-part').innerText = '💾 บันทึกแก้ไข';
     document.getElementById('btn-cancel-part').classList.remove('hidden');
     document.getElementById('parts-name').focus();
@@ -355,6 +385,8 @@ window.cancelPartEdit = function() {
     document.getElementById('parts-edit-id').value = '';
     document.getElementById('parts-form').reset();
     document.getElementById('parts-qty-wrap').classList.remove('hidden');
+    document.getElementById('parts-prefix-wrap').classList.remove('hidden');
+    partPrefixTouched = false;
     document.getElementById('btn-save-part').innerText = '+ เพิ่มอะไหล่';
     document.getElementById('btn-cancel-part').classList.add('hidden');
 };

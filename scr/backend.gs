@@ -2702,6 +2702,11 @@ function doPost(e) {
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
         return addOut_({status: "error", message: "จำนวนต้องเป็นเลขจำนวนเต็ม 1–50"});
       }
+      // data.prefix = ตัวย่อที่ผู้ใช้กำหนด (เช่น "SDR" → SDR-001) · ว่าง = ใช้อักษรแรกของแต่ละคำในชื่อ
+      const customPrefix = String(data.prefix || "").trim().toUpperCase();
+      if (customPrefix && !/^[A-Z][A-Z0-9]{0,5}$/.test(customPrefix)) {
+        return addOut_({status: "error", message: "ตัวย่อรหัสต้องเป็น A-Z หรือ 0-9 ไม่เกิน 6 ตัว"});
+      }
       const addLock = LockService.getScriptLock();
       try { addLock.waitLock(15000); } catch (lockErr) {
         return addOut_({status: "error", code: "BUSY", message: "ระบบกำลังบันทึกรายการอื่นอยู่ กรุณาลองใหม่อีกครั้ง"});
@@ -2715,7 +2720,7 @@ function doPost(e) {
           if (prev) return ContentService.createTextOutput(prev).setMimeType(ContentService.MimeType.JSON);
         }
         const words = (d.Part_Name || "PART").trim().split(/\s+/);
-        const prefix = words.map(function(w) { return w.charAt(0).toUpperCase(); }).join("");
+        const prefix = customPrefix || words.map(function(w) { return w.charAt(0).toUpperCase(); }).join("");
         const idPattern = new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "-(\\d+)$");
         // ตรวจ Parts_Installation ด้วยเพื่อป้องกัน ID ซ้ำหลังจากลบ Parts_Master
         let maxNum = 0;

@@ -70,6 +70,7 @@
 - **Shot Counter**: cumulative FG+NG per machine since install date → % life used → color status (green/yellow/red)
 - Backend actions: GET_PARTS_MASTER, SAVE_PARTS_MASTER, DELETE_PARTS_MASTER, GET_PARTS_INSTALLATION, SAVE_PARTS_INSTALLATION, UPDATE_PARTS_LIFE, GET_MACHINE_SHOTS
 - **เพิ่มหลายชิ้น** (`SAVE_PARTS_MASTER` mode new): `quantity` 1–50 (ไม่ส่ง = 1) → N แถว รหัสเรียงต่อกัน คืน `partIds` · LockService + `requestId`
+- **ตัวย่อรหัส** (`prefix`, ช่อง `parts-prefix`): BF=Body fixed tool, CT=Cutter, BT=Bending tool, SD=Spindle, SDR=Retractable Spindle, SC=Stripper Cutter · เติมอัตโนมัติจาก `suggestPartPrefix` ใน parts.js แก้เองได้ · ไม่ส่ง = อักษรแรกของแต่ละคำ
 - **กันติดตั้งซ้ำ** (`SAVE_PARTS_INSTALLATION`): LockService + `requestId` (CacheService 6 ชม. — ส่งซ้ำได้ผลเดิม) · โหมด replace ต้องให้รายการเดิมยัง `Active` · ห้าม Part_ID เดียวกัน Active ซ้ำบนเครื่องเดียวกัน (code: `DUPLICATE_ACTIVE` / `ALREADY_CHANGED` / `NOT_FOUND` / `BUSY`)
 - Frontend: `js/parts.js`, menu "⚙️ จัดการอะไหล่", Machine Detail tab "⚙️ อะไหล่"
 
