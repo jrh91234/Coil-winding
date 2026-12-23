@@ -14,7 +14,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
 
     <!-- 🌐 เปลี่ยนภาษา ไทย / English / 中文 -->
-    <script src="js/i18n-dict.js?v=1.7"></script>
+    <script src="js/i18n-dict.js?v=1.8"></script>
     <script src="js/i18n.js?v=1.3"></script>
     
     <!-- เพิ่มไลบรารีเวลา Flatpickr -->
@@ -1855,7 +1855,11 @@
                         <label class="block text-xs font-bold text-gray-600 mb-0.5">หมายเหตุ</label>
                         <input type="text" id="parts-remark" class="w-full p-2 border rounded text-sm" placeholder="รายละเอียดเพิ่มเติม">
                     </div>
-                    <div class="flex items-end gap-1">
+                    <div class="flex items-end gap-2">
+                        <div id="parts-qty-wrap" class="w-20 shrink-0">
+                            <label for="parts-qty" class="block text-xs font-bold text-gray-600 mb-0.5">จำนวน (ชิ้น)</label>
+                            <input type="number" id="parts-qty" class="w-full p-2 border rounded text-sm text-center" value="1" min="1" max="50" step="1" required>
+                        </div>
                         <button type="submit" id="btn-save-part" class="flex-1 bg-cyan-600 text-white py-2 rounded font-bold hover:bg-cyan-700 text-sm">+ เพิ่มอะไหล่</button>
                         <button type="button" id="btn-cancel-part" onclick="window.cancelPartEdit()" class="hidden px-4 py-2 bg-gray-300 text-gray-700 rounded font-bold hover:bg-gray-400 text-sm">ยกเลิก</button>
                     </div>
@@ -2339,7 +2343,7 @@
     <script src="js/dailycheck.js?v=1.0"></script>
     <script src="js/machinecheck.js?v=1.4"></script>
     <script src="js/fives.js?v=1.4"></script>
-    <script src="js/parts.js?v=5.5"></script>
+    <script src="js/parts.js?v=5.6"></script>
     <script src="js/inbox.js?v=2.8"></script>
     <script src="js/tabs.js?v=1.2"></script>
     <script src="js/cost.js?v=1.2"></script>
