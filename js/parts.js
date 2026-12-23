@@ -271,6 +271,8 @@ function renderPartsTable() {
 }
 
 // ฟอร์มเพิ่ม/แก้ไขอะไหล่
+// คำขอเพิ่มที่ยังไม่รู้ผล (เน็ตหลุด) — กดซ้ำด้วยข้อมูลเดิมจะใช้ requestId เดิม กันเพิ่มซ้ำ
+let pendingPartAdd = null;
 document.getElementById('parts-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const btn = document.getElementById('btn-save-part');
@@ -295,13 +297,30 @@ document.getElementById('parts-form').addEventListener('submit', async function(
             Check_Interval_Shots: checkIntervalEl ? (checkIntervalEl.value || 0) : 0
         }
     };
+    const qty = editId ? 1 : (parseInt(document.getElementById('parts-qty').value, 10) || 1);
+    if (!editId) {
+        payload.quantity = qty;
+        const key = JSON.stringify(payload);
+        if (!pendingPartAdd || pendingPartAdd.key !== key) {
+            pendingPartAdd = { key: key, id: Date.now() + '-' + Math.random().toString(36).slice(2, 10) };
+        }
+        payload.requestId = pendingPartAdd.id;
+    }
 
+    let saved = false;
     try {
         const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
         const result = await res.json();
         if (result.status === 'success') {
+            saved = true;
+            if (!editId) pendingPartAdd = null;
             window.cancelPartEdit();
             window.loadPartsMaster();
+            if (qty > 1) {
+                const ids = result.partIds || [result.partId];
+                const range = ids.length > 1 ? `${ids[0]} - ${ids[ids.length - 1]}` : ids[0];
+                alert(`${ids.length === qty ? '✅' : '⚠️'} เพิ่มอะไหล่แล้ว ${ids.length} / ${qty} ชิ้น: ${range}`);
+            }
         } else {
             alert('บันทึกไม่สำเร็จ: ' + (result.message || ''));
         }
@@ -309,7 +328,7 @@ document.getElementById('parts-form').addEventListener('submit', async function(
         alert('เกิดข้อผิดพลาด: ' + err.message);
     } finally {
         btn.disabled = false;
-        btn.innerText = origText;
+        if (!saved) btn.innerText = origText; // สำเร็จ = cancelPartEdit ตั้งข้อความปุ่มให้แล้ว
     }
 });
 
@@ -325,6 +344,8 @@ window.editPart = function(partId) {
     document.getElementById('parts-remark').value = p.Remark || '';
     const ci = document.getElementById('parts-check-interval');
     if (ci) ci.value = p.Check_Interval_Shots || '';
+    document.getElementById('parts-qty').value = 1;
+    document.getElementById('parts-qty-wrap').classList.add('hidden'); // แก้ไข = ทีละชิ้น
     document.getElementById('btn-save-part').innerText = '💾 บันทึกแก้ไข';
     document.getElementById('btn-cancel-part').classList.remove('hidden');
     document.getElementById('parts-name').focus();
@@ -333,6 +354,7 @@ window.editPart = function(partId) {
 window.cancelPartEdit = function() {
     document.getElementById('parts-edit-id').value = '';
     document.getElementById('parts-form').reset();
+    document.getElementById('parts-qty-wrap').classList.remove('hidden');
     document.getElementById('btn-save-part').innerText = '+ เพิ่มอะไหล่';
     document.getElementById('btn-cancel-part').classList.add('hidden');
 };

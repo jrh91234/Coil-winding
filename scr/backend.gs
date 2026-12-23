@@ -2695,50 +2695,70 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify({status: "error", message: "Part_ID not found"})).setMimeType(ContentService.MimeType.JSON);
     } else {
       // เพิ่มอะไหล่ใหม่ — สร้าง Part_ID จากตัวย่อชื่อ (เช่น "Guide Roller" → "GR-001")
-      const words = (d.Part_Name || "PART").trim().split(/\s+/);
-      const prefix = words.map(function(w) { return w.charAt(0).toUpperCase(); }).join("");
-      const pidCol = colIdx("Part_ID");
-      let maxNum = 0;
-      for (let i = 1; i < rows.length; i++) {
-        const pid = String(rows[i][pidCol] || "");
-        const match = pid.match(new RegExp("^" + prefix + "-(\\d+)$"));
-        if (match) maxNum = Math.max(maxNum, parseInt(match[1]));
+      // data.quantity = N → สร้าง N แถว รหัสเรียงต่อกัน (ข้อมูลอื่นเหมือนกันทุกแถว)
+      // 🔒 ล็อกกันรหัสซ้ำเมื่อเพิ่มพร้อมกัน + requestId เดิม = คืนผลครั้งแรก ไม่เขียนซ้ำ
+      const addOut_ = (obj) => ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+      const quantity = (data.quantity === undefined || data.quantity === null || data.quantity === "") ? 1 : Number(data.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+        return addOut_({status: "error", message: "จำนวนต้องเป็นเลขจำนวนเต็ม 1–50"});
       }
-      // ตรวจ Parts_Installation ด้วยเพื่อป้องกัน ID ซ้ำหลังจากลบ Parts_Master
-      const instSheetNew = ss.getSheetByName("Parts_Installation");
-      if (instSheetNew) {
-        const iRowsNew = instSheetNew.getDataRange().getValues();
-        if (iRowsNew.length > 1) {
-          const iPidNewIdx = iRowsNew[0].map(function(h) { return String(h).trim(); }).indexOf("Part_ID");
-          if (iPidNewIdx !== -1) {
-            for (let i = 1; i < iRowsNew.length; i++) {
-              const pid2 = String(iRowsNew[i][iPidNewIdx] || "");
-              const m2 = pid2.match(new RegExp("^" + prefix + "-(\\d+)$"));
-              if (m2) maxNum = Math.max(maxNum, parseInt(m2[1]));
-            }
+      const addLock = LockService.getScriptLock();
+      try { addLock.waitLock(15000); } catch (lockErr) {
+        return addOut_({status: "error", code: "BUSY", message: "ระบบกำลังบันทึกรายการอื่นอยู่ กรุณาลองใหม่อีกครั้ง"});
+      }
+      try {
+        const addReqId = String(data.requestId || "").trim();
+        const addCache = CacheService.getScriptCache();
+        const addKey = addReqId ? "pmaster_" + addReqId : "";
+        if (addKey) {
+          const prev = addCache.get(addKey);
+          if (prev) return ContentService.createTextOutput(prev).setMimeType(ContentService.MimeType.JSON);
+        }
+        const words = (d.Part_Name || "PART").trim().split(/\s+/);
+        const prefix = words.map(function(w) { return w.charAt(0).toUpperCase(); }).join("");
+        const idPattern = new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "-(\\d+)$");
+        // ตรวจ Parts_Installation ด้วยเพื่อป้องกัน ID ซ้ำหลังจากลบ Parts_Master
+        let maxNum = 0;
+        [sheet, ss.getSheetByName("Parts_Installation")].forEach(function(sh) {
+          if (!sh) return;
+          const idRows = sh.getDataRange().getValues(); // อ่านใหม่หลังได้ล็อก
+          const pidCol = idRows[0].map(function(h) { return String(h).trim(); }).indexOf("Part_ID");
+          if (pidCol === -1) return;
+          for (let i = 1; i < idRows.length; i++) {
+            const match = String(idRows[i][pidCol] || "").match(idPattern);
+            if (match) maxNum = Math.max(maxNum, parseInt(match[1], 10));
           }
-        }
+        });
+        const newIds = [];
+        for (let n = 1; n <= quantity; n++) newIds.push(prefix + "-" + String(maxNum + n).padStart(3, "0"));
+        // Build row ตาม header order (รองรับ Check_Interval_Shots)
+        const freshHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(h => String(h).trim());
+        const newRows = newIds.map(function(newId) {
+          return freshHeaders.map(function(h) {
+            switch(h) {
+              case "Part_ID": return newId;
+              case "Part_Name": return d.Part_Name || "";
+              case "Category": return d.Category || "";
+              case "Life_Shots": return parseInt(d.Life_Shots) || 0;
+              case "Unit_Cost": return parseFloat(d.Unit_Cost) || 0;
+              case "Supplier": return d.Supplier || "";
+              case "Remark": return d.Remark || "";
+              case "Check_Interval_Shots": return parseInt(d.Check_Interval_Shots) || 0;
+              default: return "";
+            }
+          });
+        });
+        // appendRow ทีละแถว: ขยายชีตเองเมื่อแถวเต็ม (setValues จะ error)
+        newRows.forEach(function(r) { sheet.appendRow(r); });
+        SpreadsheetApp.flush();
+        const outText = JSON.stringify({status: "success", message: "Added", partId: newIds[0], partIds: newIds});
+        if (addKey) { try { addCache.put(addKey, outText, 21600); } catch (cacheErr) {} }
+        const idText = newIds.length > 1 ? newIds[0] + " ถึง " + newIds[newIds.length - 1] + " (" + newIds.length + " ชิ้น)" : newIds[0];
+        logUserAction(data.recorder || "System", "User", "ADD_PARTS_MASTER", "เพิ่มอะไหล่: " + idText + " " + (d.Part_Name || ""));
+        return ContentService.createTextOutput(outText).setMimeType(ContentService.MimeType.JSON);
+      } finally {
+        addLock.releaseLock();
       }
-      const newId = prefix + "-" + String(maxNum + 1).padStart(3, "0");
-      // Build row ตาม header order (รองรับ Check_Interval_Shots)
-      const freshHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(h => String(h).trim());
-      const rowData = freshHeaders.map(function(h) {
-        switch(h) {
-          case "Part_ID": return newId;
-          case "Part_Name": return d.Part_Name || "";
-          case "Category": return d.Category || "";
-          case "Life_Shots": return parseInt(d.Life_Shots) || 0;
-          case "Unit_Cost": return parseFloat(d.Unit_Cost) || 0;
-          case "Supplier": return d.Supplier || "";
-          case "Remark": return d.Remark || "";
-          case "Check_Interval_Shots": return parseInt(d.Check_Interval_Shots) || 0;
-          default: return "";
-        }
-      });
-      sheet.appendRow(rowData);
-      SpreadsheetApp.flush();
-      logUserAction(data.recorder || "System", "User", "ADD_PARTS_MASTER", "เพิ่มอะไหล่: " + newId + " " + (d.Part_Name || ""));
-      return ContentService.createTextOutput(JSON.stringify({status: "success", message: "Added", partId: newId})).setMimeType(ContentService.MimeType.JSON);
     }
   }
 

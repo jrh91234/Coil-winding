@@ -364,6 +364,14 @@ window.I18N_DICT = {
 "Output recorder",
 "产量记录人"
 ],
+"เพิ่มอะไหล่แล้ว": [
+"Parts added",
+"已添加备件"
+],
+"จำนวนต้องเป็นเลขจำนวนเต็ม 1–50": [
+"Quantity must be a whole number from 1 to 50",
+"数量必须是 1–50 的整数"
+],
 "+ เพิ่มอะไหล่": [
 "+ Add part",
 "+ 添加备件"
