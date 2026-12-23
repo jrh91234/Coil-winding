@@ -827,7 +827,7 @@ function doGet(e) {
       for (let i = 1; i < rows.length; i++) {
         let r = rows[i];
         let currentStatus = String(r[statCol]).trim();
-        if(!currentStatus) continue;
+        if(!currentStatus || currentStatus === "Deleted") continue; // Deleted = ถูกลบจากหน้างานรอ Sort (DELETE_SORTING)
         
         // 1. จัดการวันที่แจ้ง (Reported Date) - ป้องกันบั๊ก พ.ศ. 2569
         let dDate = r[dateCol];
@@ -3332,6 +3332,10 @@ function doPost(e) {
           }
 
           if (foundRow > -1) {
+              // หน้าจอที่เปิดค้างไว้อาจยังเห็นงานที่ถูกลบไปแล้ว
+              if (String(rows[foundRow - 1][getCol("Status")] || "").trim() === "Deleted") {
+                  return ContentService.createTextOutput(JSON.stringify({status: "error", message: "งานนี้ถูกลบไปแล้ว กรุณากดรีเฟรช"})).setMimeType(ContentService.MimeType.JSON);
+              }
               const sortData = data.data;
               sheet.getRange(foundRow, dateCol).setValue(sortData.date);
               // บังคับ format คอลัมน์ Date ให้แสดง 24 ชม. ป้องกัน Google Sheets แปลงเป็น 12 ชม.
@@ -3363,6 +3367,53 @@ function doPost(e) {
           return ContentService.createTextOutput(JSON.stringify({status: "error", message: err.toString()})).setMimeType(ContentService.MimeType.JSON); 
       } finally { 
           lock.releaseLock(); 
+      }
+  }
+
+  // --- ลบงานรอ Sort (เช่น ลงข้อมูลผิด) ---
+  // ไม่ลบแถวทิ้ง: เปลี่ยน Status เป็น "Deleted" แล้วเก็บผู้ลบ/เวลา/เหตุผลไว้ — กู้คืนได้โดยแก้ Status กลับเป็น Pending
+  // ลบได้เฉพาะงานสถานะ Pending (ยังไม่เคยส่งยอดให้ QC)
+  if (action === "DELETE_SORTING") {
+      const respond = (status, message) => ContentService.createTextOutput(JSON.stringify({status: status, message: message})).setMimeType(ContentService.MimeType.JSON);
+      if (data.role !== "Production" && data.role !== "Admin") return respond("error", "เฉพาะฝ่ายผลิตหรือ Admin เท่านั้นที่ลบงานได้");
+      const lock = LockService.getScriptLock();
+      try {
+          lock.waitLock(10000);
+          const sheet = ss.getSheetByName("Sorting_Data");
+          if (!sheet) return respond("error", "ไม่พบ Sheet Sorting_Data");
+
+          ensureColumns(sheet, ["Deleted_By", "Deleted_Date", "Delete_Reason"]);
+          const rows = sheet.getDataRange().getValues();
+          const headers = rows[0];
+          const getCol = (name) => headers.findIndex(h => String(h).trim().toLowerCase() === name.toLowerCase());
+
+          const jobId = String(data.jobId || "").trim();
+          const jobCol = getCol("Job_ID");
+          const statCol = getCol("Status");
+          let foundRow = -1;
+          for (let i = 1; i < rows.length; i++) {
+              if (jobId && String(rows[i][jobCol]).trim() === jobId) { foundRow = i + 1; break; }
+          }
+          if (foundRow === -1) return respond("error", "ไม่พบรหัสงานนี้");
+
+          const row = rows[foundRow - 1];
+          const currentStatus = String(row[statCol] || "").trim();
+          if (currentStatus === "Deleted") return respond("success", "งานนี้ถูกลบไปแล้ว");
+          if (currentStatus !== "Pending") return respond("error", "ลบได้เฉพาะงานที่ยังรอ Sort เท่านั้น งานนี้ส่งให้ QC ไปแล้ว");
+
+          const reason = String(data.reason || "").trim();
+          sheet.getRange(foundRow, getCol("Deleted_By") + 1).setValue(data.deletedBy || "");
+          sheet.getRange(foundRow, getCol("Deleted_Date") + 1).setValue(Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss"));
+          sheet.getRange(foundRow, getCol("Delete_Reason") + 1).setValue(reason);
+          sheet.getRange(foundRow, statCol + 1).setValue("Deleted");
+          SpreadsheetApp.flush();
+
+          logUserAction(data.deletedBy, data.role, "DELETE_SORTING", `ลบงานรอ Sort ${jobId} | ${row[getCol("Product")]} | ${row[getCol("Qty")]}${reason ? ' เหตุผล: ' + reason : ''}`);
+          return respond("success", `ลบงาน ${jobId} แล้ว`);
+      } catch (err) {
+          return respond("error", err.toString());
+      } finally {
+          lock.releaseLock();
       }
   }
 
@@ -3424,6 +3475,9 @@ function doPost(e) {
 
               // === ป้องกันบันทึกซ้ำ: ถ้า status ปัจจุบันเป็น Completed และไม่ได้ถูก Recall กลับมา ===
               const currentStatus = String(rows[foundRow - 1][getCol("Status")] || "").trim();
+              if (currentStatus === "Deleted") {
+                  return ContentService.createTextOutput(JSON.stringify({status: "error", message: "งานนี้ถูกลบไปแล้ว กรุณากดรีเฟรช"})).setMimeType(ContentService.MimeType.JSON);
+              }
               if (data.status === "Completed" && currentStatus === "Completed") {
                   return ContentService.createTextOutput(JSON.stringify({status: "success", message: "งานนี้ถูกอนุมัติไปแล้ว"})).setMimeType(ContentService.MimeType.JSON);
               }
@@ -5664,7 +5718,7 @@ function getSortingByJobOrder_(opts) {
     const jo = String(row[joCol] || "").trim() || "__NO_JO__";
 
     const status = statusCol !== -1 ? String(row[statusCol] || "").trim() : "";
-    if (!status) continue;
+    if (!status || status === "Deleted") continue;
 
     if (dateCol !== -1 && opts.start && opts.end) {
       const iso = getSheetDateISO(row[dateCol]);
@@ -6706,7 +6760,7 @@ function buildAdvancedDashboardData_(reqStart, reqEnd, reqShift, reqType) {
       for (let i = 1; i < sortData.length; i++) {
         const sRow = sortData[i];
         const sStatus = String(sRow[sCol["status"]] || "").trim();
-        if (!sStatus) continue;
+        if (!sStatus || sStatus === "Deleted") continue;
 
         const sDateRaw = sRow[sCol["date"]];
         if (!sDateRaw) continue;
@@ -7171,7 +7225,7 @@ function getSortEvalData_(ss, start, end) {
       const model = (prodStr.indexOf(" : ") > -1 ? prodStr.split(" : ")[1] : prodStr).trim();
       if (model) modelSet[model] = true;
       const status = String(r[statCol] || "").trim();
-      if (!status) continue;
+      if (!status || status === "Deleted") continue;
       const regAt = toSortIsoDateTime_(r[dateCol]);
       if (!regAt || regAt >= toIso) continue;
       const closedAt = closedCol > -1 ? toSortIsoDateTime_(r[closedCol]) : "";
